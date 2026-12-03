@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Tadilat denetimi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+html,body,#map{height:100%;margin:0}
+#bar{position:absolute;top:8px;left:50px;z-index:1000;background:rgba(255,255,255,.93);padding:6px 10px;border-radius:6px;font:13px system-ui;box-shadow:0 1px 4px rgba(0,0,0,.3);max-width:88vw}
+#bar label{margin-right:8px}
+#bar button{font:13px system-ui;margin:2px 2px 2px 0;padding:3px 8px;cursor:pointer}
+#bar button.on{background:#1d4ed8;color:#fff}
+#st{margin-left:8px;color:#15803d;font-weight:600}
+.leaflet-marker-icon.tr-ic{pointer-events:none!important}.tr-ic .hit{pointer-events:visiblePainted}
+.leaflet-tooltip.etiket{white-space:nowrap;background:rgba(255,255,255,.9);border:0;box-shadow:none;color:#b00;font:600 12px system-ui;padding:1px 4px}
+#map .leaflet-marker-icon svg{pointer-events:none}
+#baslik{display:none}
+.secim{cursor:crosshair}
+@media print{
+  #bar,.leaflet-control-container{display:none!important}
+  #baslik{display:block;position:absolute;top:6px;left:10px;z-index:1000;background:rgba(255,255,255,.9);padding:3px 8px;font:600 13px system-ui}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@page{size:A4 landscape;margin:6mm}
+#bilgi{position:absolute;top:90px;left:10px;z-index:1000;background:rgba(255,255,255,.95);padding:6px 8px;border-radius:6px;font:13px system-ui;box-shadow:0 1px 4px rgba(0,0,0,.3);min-width:190px}
+#bilgi button{font:13px system-ui;padding:3px 10px;cursor:pointer}
+#bilgi button.on{background:#1d4ed8;color:#fff}
+.leaflet-tooltip.numara{background:#fff;border:1px solid #000;border-radius:8px;box-shadow:none;color:#000;font:700 11px system-ui;padding:0 4px;line-height:14px}
+.leaflet-tooltip.numara-yeni{background:#facc15}
+.leaflet-tooltip.numara:before{display:none}
+#form{display:none;position:fixed;z-index:3000;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;padding:14px 16px;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.45);font:14px system-ui;min-width:290px;max-height:90vh;overflow:auto}
+#form h3{margin:0 0 8px;font:600 15px system-ui}
+#form label{display:block;margin:6px 0 2px;font-weight:600}
+#form input,#form select{width:100%;box-sizing:border-box;font:14px system-ui;padding:4px}
+#form .bt{margin-top:12px;text-align:right}
+#form button{font:14px system-ui;padding:5px 14px;margin-left:6px;cursor:pointer}
+@media print{#form{display:none!important}}
+#bilgi_ic{margin-top:6px;line-height:1.5}
+@media print{#bilgi{display:none!important}}
+#bilgi_tut{cursor:move;touch-action:none;background:#e5e7eb;margin:-6px -8px 6px;padding:5px 8px;border-radius:6px 6px 0 0;font:600 12px system-ui;color:#374151;user-select:none;-webkit-user-select:none}
+.nk-ic{font-size:20px;line-height:20px;text-align:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#form textarea{width:100%;box-sizing:border-box;font:14px system-ui;padding:4px}
+.leaflet-container.boxmod{touch-action:none!important}
+@media print{.nk-ic{display:none}}
+</style></head><body>
+<div id="bar">
+<label><input type="checkbox" id="c_trafo" checked> Trafo</label>
+<label><input type="checkbox" id="c_pano" checked> Pano</label>
+<label><input type="checkbox" id="c_agdirek" checked> AG direk</label>
+<label><input type="checkbox" id="c_armatur" checked> Armatür</label>
+<label><input type="checkbox" id="c_aghat" checked> AG hat</label>
+<label><input type="checkbox" id="c_etiket" checked> Trafo adı</label>
+<label><input type="checkbox" id="c_not" checked> Not</label><br>
+<button id="b_geri">↶ Geri al</button><button id="b_ileri">↷ İleri al</button><button id="b_konum">Konum</button><button id="b_takip">Takip</button><button id="b_don">Döndür: kapalı</button><button id="b_kuzey">Kuzey</button><button id="b_not">Not ekle</button><br>
+<button id="b_sec">Seç</button><button id="b_secekle">Ekle</button><button id="b_seccikar">Çıkar</button><button id="b_toplu">Seçilenlere bilgi gir</button><button id="b_saha">Saha bilgisi</button><button id="b_addtrafo">Trafo ekle</button><button id="b_deltrafo">Trafo sil</button><button id="b_adddirek">Direk ekle</button><button id="b_addmev">Yeni tesis direk ekle</button><button id="b_deldirek">Direk sil</button><button id="b_addarm">Armatür ekle</button><button id="b_delarm">Armatür sil</button><button id="b_addhat">Hat ekle</button><button id="b_delhat">Hat sil</button><button id="b_kaydet">Kaydet</button><button id="b_sifirla">Sıfırla</button><button id="b_proje">Proje değiştir</button><button id="b_son">Son durumu indir (ZIP)</button><button id="b_trgizle">Trafo gizle</button><button id="b_export">Dışa aktar</button><button id="b_yedek">Yedekten yükle</button><input type="file" id="f_yedek" accept=".json,application/json" style="display:none"><span id="st"></span>
+</div>
+<div id="bilgi"><div id="bilgi_tut">⠿ Bilgi kutusu — tutup sürükleyin</div><button id="b_bilgi">Bilgi</button><div id="bilgi_ic">Bilgi'ye basıp bir trafoya tıklayın.</div></div>
+<div id="form"></div>
+<div id="map"></div>
+<div id="baslik"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate-src.js"></script>
+<script>
+function basla(PROJE,PROJE_AD,VERI){
+document.title=PROJE+' '+PROJE_AD;
+const R=6378137;
+const MAXARM=8;
+const PROJ=VERI.proj||{};
+function wm2ll(p){return [(2*Math.atan(Math.exp(p[1]/R))-Math.PI/2)*180/Math.PI, p[0]/R*180/Math.PI];}
+function ll2wm(lat,lng){return [lng*Math.PI/180*R, R*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))];}
+function ic(svg,w,h){return L.divIcon({className:'',html:svg,iconSize:[w,h],iconAnchor:[w/2,h/2]});}
+const ICO={
+ trafo:L.divIcon({className:'tr-ic',iconSize:[60,26],iconAnchor:[3,13],html:'<svg width="60" height="26" viewBox="0 0 60 26"><circle cx="3" cy="13" r="2.5" fill="#b91c1c"/><line x1="3" y1="13" x2="34" y2="13" stroke="#b91c1c" stroke-width="1.6"/><g class="hit" transform="translate(34,0)"><polygon points="13,2 24,11 2,11" fill="#fff" stroke="#b91c1c" stroke-width="2"/><rect x="5" y="11" width="16" height="13" fill="#fff" stroke="#b91c1c" stroke-width="2"/><line x1="5" y1="11" x2="21" y2="24" stroke="#b91c1c" stroke-width="1.5"/><line x1="21" y1="11" x2="5" y2="24" stroke="#b91c1c" stroke-width="1.5"/></g></svg>'}),
+ pano:ic('<svg width="16" height="16" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" fill="#fff" stroke="#7c3aed" stroke-width="2"/><line x1="1.5" y1="14.5" x2="14.5" y2="1.5" stroke="#7c3aed" stroke-width="2"/></svg>',16,16),
+ armatur:ic('<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#fff" stroke="#064e3b" stroke-width="2.6"/><line x1="3.5" y1="3.5" x2="12.5" y2="12.5" stroke="#064e3b" stroke-width="1.8"/><line x1="12.5" y1="3.5" x2="3.5" y2="12.5" stroke="#064e3b" stroke-width="1.8"/></svg>',16,16)
+};
+const ARM=VERI['armatür'].n;
+function noktalar(n,kind){
+  // direk icindeki yesil yuvarlaklar (n adet), kind: 'o' mevcut direk (14px), 'y' yeni LED (16px)
+  if(n<=0) return '';
+  if(kind==='o'){
+    if(n===1) return '<circle cx="7" cy="7" r="4" fill="#4ade80"/>';
+    if(n===2) return '<circle cx="4.6" cy="7" r="2.1" fill="#4ade80"/><circle cx="9.4" cy="7" r="2.1" fill="#4ade80"/>';
+    return '<circle cx="3.9" cy="7" r="1.6" fill="#4ade80"/><circle cx="7" cy="7" r="1.6" fill="#4ade80"/><circle cx="10.1" cy="7" r="1.6" fill="#4ade80"/>';
+  }
+  if(n===1) return '';
+  if(n===2) return '<circle cx="4.8" cy="9" r="1.9" fill="#16a34a"/><circle cx="9.2" cy="9" r="1.9" fill="#16a34a"/>';
+  return '<circle cx="3.9" cy="9" r="1.5" fill="#16a34a"/><circle cx="7" cy="9" r="1.5" fill="#16a34a"/><circle cx="10.1" cy="9" r="1.5" fill="#16a34a"/>';
+}
+function poleOf(wm){ return DR.find(d=>(d.orig||d.mev)&&Math.hypot(d.wm[0]-wm[0],d.wm[1]-wm[1])<5); }
+function poleC0(wm){ return ARM.filter(a=>Math.hypot(a[0]-wm[0],a[1]-wm[1])<5).length; }
+function poleN(rec){
+  if(ARMADET[rec.key]!==undefined) return ARMADET[rec.key];
+  if(rec.arm) return 1;
+  if(rec.orig) return ARMR.filter(a=>Math.hypot(a.wm[0]-rec.wm[0],a.wm[1]-rec.wm[1])<5).length;
+  return 1;
+}
+function pill(n,orig){
+  const w=13*n+6, h=18;
+  let g='';
+  for(let k=0;k<n;k++){ const cx=3+6.5+13*k; g+='<circle cx="'+cx+'" cy="9" r="5.2" fill="#fff" stroke="#064e3b" stroke-width="1.8"/><line x1="'+(cx-2.6)+'" y1="6.4" x2="'+(cx+2.6)+'" y2="11.6" stroke="#064e3b" stroke-width="1.2"/><line x1="'+(cx+2.6)+'" y1="6.4" x2="'+(cx-2.6)+'" y2="11.6" stroke="#064e3b" stroke-width="1.2"/>'; }
+  const fill=orig?'#fff':'#facc15', st=orig?'#dc2626':'#16a34a';
+  return L.divIcon({className:'',iconSize:[w,h],iconAnchor:[w/2,h/2],html:'<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><rect x="1" y="1" width="'+(w-2)+'" height="'+(h-2)+'" rx="9" fill="'+fill+'" stroke="'+st+'" stroke-width="2"/>'+g+'</svg>'});
+}
+function direkIconN(rec){
+  const n=poleN(rec);
+  if(n>=2) return pill(Math.min(n,8),rec.orig||rec.mev);
+  if(rec.orig||rec.mev) return ic('<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" fill="none" stroke="#dc2626" stroke-width="1.8"/>'+noktalar(n,'o')+'</svg>',14,14);
+  return ic('<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="9" r="5" fill="'+(n>0?'#facc15':'none')+'" stroke="#16a34a" stroke-width="2"/><line x1="10.5" y1="5.5" x2="15" y2="1" stroke="#eab308" stroke-width="2"/></svg>',16,16);
+}
+function refreshDirek(rec){
+  const n=poleN(rec);
+  if(rec.arm){ rec.m.setIcon(n>=2?pill(Math.min(n,8),true):ICO.armatur); rec.m.setZIndexOffset(n>=2?1000:0); return; }
+  rec.m.setIcon(direkIconN(rec)); rec.m.setZIndexOffset(n>=2?1000:0);
+  if(rec.orig) for(const a of ARMR){ if(Math.hypot(a.wm[0]-rec.wm[0],a.wm[1]-rec.wm[1])<5) a.m.setOpacity(n>=2?0:1); }
+}
+const esri=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:17,attribution:'Uydu: Esri'});
+const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'&copy; OpenStreetMap'});
+const ROT=!!(L.Map&&L.Map.prototype.setBearing);
+const map=L.map('map',ROT?{rotate:true,touchRotate:false,rotateControl:false,bearing:0}:{}).setView([37.05,27.52],14);
+esri.addTo(map);
+L.control.layers({'Uydu':esri,'Sokak':osm},null,{position:'topright'}).addTo(map);
+const G={trafo:L.layerGroup().addTo(map),pano:L.layerGroup().addTo(map),agdirek:L.layerGroup().addTo(map),armatur:L.layerGroup().addTo(map),aghat:L.layerGroup().addTo(map)};
+// AG hat ve pano/armatur sabit
+const HATREF={};
+for(const c of VERI.aghat.c){
+  const pl=L.polyline([wm2ll([c[0],c[1]]),wm2ll([c[2],c[3]])],{color:'#1e90ff',weight:3,opacity:.9}).addTo(G.aghat);
+  const uz=Math.hypot(c[2]-c[0],c[3]-c[1]);
+  const hk=c.map(v=>v.toFixed(2)).join(',');
+  HATREF['L:'+hk]=pl;
+  pl.on('click',()=>{ if(mode==='saha') hatFormu('H:'+hk,uz); });
+}
+const PANOREF=[];
+for(const p of VERI.pano.n){ const pm=L.marker(wm2ll(p),{icon:ICO.pano,interactive:false,keyboard:false}).addTo(G.pano); PANOREF.push({m:pm,wm:p}); }
+
+// ---- kayit ----
+const STORE='td_'+(window.__AUTO?'son_':'')+PROJE.replace(/[^A-Za-z0-9]/g,'_');
+let saved={}; try{ saved=JSON.parse(localStorage.getItem(STORE)||'{}'); }catch(e){ saved={}; }
+const removed=new Set(saved.removed||[]);
+const K=(t,wm)=>t+':'+wm[0].toFixed(2)+','+wm[1].toFixed(2);
+const G_X=L.layerGroup().addTo(map);
+const XICON=ic('<svg width="14" height="14" viewBox="0 0 14 14"><line x1="2" y1="2" x2="12" y2="12" stroke="#000" stroke-width="2.2"/><line x1="12" y1="2" x2="2" y2="12" stroke="#000" stroke-width="2.2"/></svg>',14,14);
+const xDrawn=new Set(); const XLIST=[];
+function xMark(wm){
+  const k=wm[0].toFixed(0)+','+wm[1].toFixed(0);
+  if(xDrawn.has(k)) return; xDrawn.add(k); XLIST.push(wm);
+  L.marker(wm2ll(wm),{icon:XICON,interactive:false,keyboard:false}).addTo(G_X);
+}
+const ARMR=[];
+const extras=saved.extras||{trafo:[],direk:[]};
+let EX=extras;
+const NOTLAR=(saved.notlar||[]).slice();
+let KURUYOR=false;
+const EXH=(extras.hat||[]).map(h=>h.slice());
+const INFO=saved.info||{};
+const ARMADET=saved.armadet||{};
+let SON=saved.son||{};
+const TR=[], DR=[];
+const HID=new Set(); let KPC=null;
+let mode=null, showLabels=true, selTrafo=null;
+
+function addTrafo(wm,name,orig){
+  const m=L.marker(wm2ll(wm),{icon:ICO.trafo}).addTo(G.trafo);
+  m.bindTooltip(name,{permanent:true,direction:'right',offset:[62,0],className:'etiket'});
+  if(!showLabels) m.closeTooltip();
+  const rec={m,wm,name,orig,key:K('T',wm)};
+  m.on('click',()=>{
+    if(mode==='deltrafo') removeRec(TR,rec,G.trafo);
+    else if(mode==='bilgi'){ bilgiGoster(rec); }
+    else if(mode==='adddirek'||mode==='addmev'||mode==='addarm'){ selTrafo=rec; setStatus('Trafo seçildi: '+name+'. Yeni direk/armatür yerine tıklayın.'); }
+    else if(mode==='addhat') hatTik(rec);
+    else if(mode==='export'){ setMode('export'); exportCalistir(rec,EXPSEC); }
+    else if(mode===null){ trafoMenu(rec); }
+  });
+  TR.push(rec); return rec;
+}
+function gmapsLink(wm){ const q=wm2ll(wm); return 'https://www.google.com/maps/dir/?api=1&destination='+q[0].toFixed(7)+','+q[1].toFixed(7)+'&travelmode=driving'; }
+function trafoMenu(rec){
+  const d=document.createElement('div'); d.style.cssText='font:14px system-ui;min-width:190px';
+  const b=document.createElement('b'); b.textContent=rec.name; d.appendChild(b);
+  const a=document.createElement('a'); a.href=gmapsLink(rec.wm); a.target='_blank'; a.rel='noopener';
+  a.textContent='📍 Konuma git (Google Maps)'; a.style.cssText='display:block;margin-top:8px;padding:10px 12px;background:#2563eb;color:#fff;text-decoration:none;border-radius:8px;text-align:center;font-weight:600';
+  d.appendChild(a);
+  L.popup({offset:[0,-6]}).setLatLng(wm2ll(rec.wm)).setContent(d).openOn(map);
+}
+function addDirek(wm,orig,trafoKey,baglan,mev){
+  const m=L.marker(wm2ll(wm)).addTo(G.agdirek);
+  const rec={m,wm,orig,key:K('D',wm),trafo:trafoKey||null,baglan:baglan||null,mev:!!mev};
+  m.setIcon(direkIconN(rec));
+  m.on('click',(e)=>{
+    if(mode==='deldirek') removeRec(DR,rec,G.agdirek);
+    else if(mode==='saha') direkFormu(rec);
+    else if(mode==='sec') secTikla(rec,e.originalEvent||{});
+    else if(mode==='addhat') hatTik(rec);
+    else if(mode==='addarm'){ if(!selTrafo) setStatus('Önce trafoya tıklayın.'); else armEkle(rec); }
+    else if(mode==='delarm') armSil(rec);
+  });
+  DR.push(rec); refreshDirek(rec); drawLines(); return rec;
+}
+const G_YENI=L.layerGroup().addTo(map);
+const BGL=[];
+function drawLines(){
+  if(KURUYOR) return;
+  G_YENI.clearLayers(); BGL.length=0;
+  for(const r of DR){ if(!r.orig && r.baglan && !poleGizli(r)){
+    const pl=L.polyline([wm2ll(r.wm),wm2ll(r.baglan)],{color:'#1e90ff',weight:3,opacity:.9}).addTo(G_YENI);
+    const uz=Math.hypot(r.wm[0]-r.baglan[0],r.wm[1]-r.baglan[1]);
+    BGL.push({pl,r,uz}); pl.on('click',()=>{ if(mode==='saha') hatFormu('H:'+r.key,uz); });
+  } }
+}
+
+
+function armMarkerKaldir(rec){
+  for(const a of ARMR.slice()){
+    if(Math.hypot(a.wm[0]-rec.wm[0],a.wm[1]-rec.wm[1])<5){
+      G.armatur.removeLayer(a.m); removed.add(a.key); xMark(a.wm);
+      ARMR.splice(ARMR.indexOf(a),1);
+    }
+  }
+}
+function tesisAdet(rec){
+  let v=prompt('Bu yeni tesis direkteki armatür adedi (0-'+MAXARM+'):','1');
+  let n=parseInt(v,10); if(isNaN(n)) n=1; n=Math.max(0,Math.min(MAXARM,n));
+  ARMADET[rec.key]=n; refreshDirek(rec); persist();
+}
+function armEkle(rec){
+  if(poleN(rec)>=MAXARM){ setStatus('Bir noktada en fazla '+MAXARM+' armatür olabilir.'); return; }
+  ARMADET[rec.key]=poleN(rec)+1;
+  refreshDirek(rec); persist(); setStatus('Armatür eklendi (direkteki adet: '+ARMADET[rec.key]+')');
+}
+function armSil(rec){
+  const n=poleN(rec);
+  if(n<=0){ setStatus('Bu direkte armatür yok.'); return; }
+  ARMADET[rec.key]=n-1;
+  if(n-1===0) armMarkerKaldir(rec);
+  refreshDirek(rec); persist(); setStatus('Armatür silindi (direkteki adet: '+(n-1)+')');
+}
+
+function removeRec(list,rec,group){
+  group.removeLayer(rec.m);
+  if(list===DR && typeof isaretKaldir==='function') isaretKaldir(rec);
+  if(rec.orig){ removed.add(rec.key); if(list===DR) xMark(rec.wm); }
+  const k=list.indexOf(rec); if(k>=0) list.splice(k,1);
+  if(list===DR){
+    // direk silinince 5 m icindeki (mevcut) armatur de kalkar
+    for(const a of ARMR.slice()){
+      if(Math.hypot(a.wm[0]-rec.wm[0],a.wm[1]-rec.wm[1])<5){
+        G.armatur.removeLayer(a.m); removed.add(a.key); xMark(a.wm);
+        ARMR.splice(ARMR.indexOf(a),1);
+      }
+    }
+    drawLines();
+  }
+  persist(); setStatus('');
+}
+
+
+const pts=[].concat(VERI.trafobina.n,ARM,VERI.agdirek.n).map(p=>wm2ll(p));
+map.fitBounds(L.latLngBounds(pts).pad(0.1));
+
+// ---- modlar ----
+const BTN={not:'b_not',addhat:'b_addhat',delhat:'b_delhat',sec:'b_sec',saha:'b_saha',bilgi:'b_bilgi',addtrafo:'b_addtrafo',deltrafo:'b_deltrafo',adddirek:'b_adddirek',addmev:'b_addmev',deldirek:'b_deldirek',addarm:'b_addarm',delarm:'b_delarm'};
+function setMode(m){
+  mode=(mode===m)?null:m;
+  if(mode!=='bilgi') G_NUM.clearLayers();
+  if(mode==='adddirek'||mode==='addmev'||mode==='addarm') selTrafo=null; // her yeni direk oturumunda trafo yeniden secilir
+  if(mode==='addmev') setStatus('Yeni tesis edilmiş direk: önce bağlanacağı trafoya, sonra direğin yerine tıklayın. Armatür adedi sorulur; değişim sayımına girmez.');
+  if(mode==='adddirek') setStatus(selTrafo?'Direk yerlerine tıklayın (trafo: '+selTrafo.name+').':'Önce direğin bağlanacağı trafoya tıklayın.');
+  if(mode==='addarm') setStatus('Önce armatürün bağlanacağı trafoya tıklayın.');
+  if(mode==='delarm') setStatus('Armatürü silinecek direğe tıklayın.');
+  if(mode==='addhat'){ HATBAS=null; setStatus('Hat için ilk direğe, armatüre veya trafoya tıklayın.'); }
+  if(mode==='delhat') setStatus('Silinecek hatları kutu çizerek seçin (kutunun değdiği tüm hatlar seçilir) ya da hattın üstüne dokunun.');
+  if(mode==='not') setStatus('Not için haritada bir alan çizin.');
+  if(mode!=='delhat') hatSecTemizle();
+  if(mode==='export') setStatus('Dışa aktarılacak trafoya tıklayın.');
+  const kutuModu=BOXM.includes(mode);
+  if(kutuModu){ map.dragging.disable(); donKapat(); mapEl.classList.add('boxmod'); if(mode==='sec') setStatus('Kutu çizerek direkleri seçin. Yalnızca görünen noktalar seçilir. Ctrl: ekle, Shift+direğe tıkla: çıkar.'); else if(mode==='pdfalan') setStatus('PDF için alanı haritada kutu çizerek seçin (Esc: vazgeç).'); }
+  else { mapEl.classList.remove('boxmod'); if(!secimModu) map.dragging.enable(); }
+  for(const k in BTN) document.getElementById(BTN[k]).classList.toggle('on',mode===k);
+  map.getContainer().style.cursor=mode?((mode.startsWith('add')||mode==='pdfalan'||mode==='not'||mode==='delhat')?'crosshair':'pointer'):'';
+  if(mode!=='sec'){ SECALT=null; ['b_secekle','b_seccikar'].forEach(i=>document.getElementById(i).classList.remove('on')); }
+}
+function setStatus(t){ document.getElementById('st').textContent=t; }
+for(const k in BTN) document.getElementById(BTN[k]).addEventListener('click',()=>setMode(k));
+map.on('click',e=>{
+  if(mode==='addtrafo'){
+    const name=prompt('Trafo adı:'); if(!name) return;
+    const kod=prompt('Trafo kodu (örn. 48-62-0000):','')||'';
+    const rec=addTrafo(ll2wm(e.latlng.lat,e.latlng.lng),name+(kod?' ('+kod+')':''),false);
+    persist(); setStatus('');
+  } else if(mode==='adddirek'||mode==='addmev'||mode==='addarm'){
+    const MEV=mode==='addmev';
+    if(!selTrafo){ setStatus('Önce direğin bağlanacağı trafoya tıklayın.'); return; }
+    const wm=ll2wm(e.latlng.lat,e.latlng.lng);
+    const sg=enYakinHat(wm,14);
+    if(sg){ const nr=hatBol(sg,selTrafo); if(MEV){ nr.mev=true; tesisAdet(nr); } setStatus('Hattın üzerine eklendi, hat ikiye bölündü.'); direkFormu(nr); return; }
+    const dug=agdugumleri(selTrafo.wm);
+    let cand=dug.map(n=>n.p).concat(DR.filter(r=>!r.orig && r.trafo===selTrafo.key).map(r=>r.wm));
+    if(cand.length===0) cand=[selTrafo.wm];
+    let best=cand[0], bd=Infinity;
+    for(const n of cand){ const d=Math.hypot(n[0]-wm[0],n[1]-wm[1]); if(d<bd){bd=d; best=n;} }
+    const nr=addDirek(wm,false,selTrafo.key,best,MEV); if(MEV) tesisAdet(nr); persist();
+    setStatus('Direk eklendi, '+Math.round(bd)+' m mesafedeki en yakın noktaya bağlandı.');
+    direkFormu(nr);
+  }
+});
+document.getElementById('b_sifirla').addEventListener('click',()=>{
+  if(!confirm('Emin misiniz? Eklediğiniz ve sildiğiniz her şey sıfırlanacak, harita ilk haline dönecek.')) return;
+  try{ localStorage.removeItem(STORE); }catch(e){}
+  location.reload();
+});
+// ---- PDF disa aktarma: alan sec -> yazdir/PDF ----
+let secimModu=false, secimBas=null, secimDik=null;
+function pdfBaslat(){
+  secimModu=!secimModu;
+  document.getElementById('b_export').classList.toggle('on',secimModu);
+  if(secimModu){
+    setMode(mode); if(mode) setMode(mode); // diger modlari kapat
+    map.dragging.disable(); map.getContainer().classList.add('secim');
+    setStatus('PDF için haritada sürükleyerek bir alan seçin.');
+  } else { secimKapat(); setStatus(''); }
+}
+function secimKapat(){
+  secimModu=false; secimBas=null;
+  if(secimDik){ map.removeLayer(secimDik); secimDik=null; }
+  map.dragging.enable(); map.getContainer().classList.remove('secim');
+  document.getElementById('b_export').classList.remove('on');
+}
+map.on('mousedown',e=>{ if(!secimModu) return; secimBas=e.latlng; if(secimDik) map.removeLayer(secimDik); secimDik=L.rectangle([secimBas,secimBas],{color:'#2563eb',weight:2,fillOpacity:.1,interactive:false}).addTo(map); });
+map.on('mousemove',e=>{ if(secimModu&&secimBas&&secimDik) secimDik.setBounds([secimBas,e.latlng]); });
+map.on('mouseup',e=>{
+  if(!secimModu||!secimBas) return;
+  const b=L.latLngBounds(secimBas,e.latlng); secimBas=null;
+  if(Math.abs(b.getNorth()-b.getSouth())<1e-5||Math.abs(b.getEast()-b.getWest())<1e-5){ setStatus('Alan çok küçük, tekrar sürükleyin.'); return; }
+  const secili=b;
+  secimKapat();
+  document.getElementById('baslik').textContent=PROJE+' — '+new Date().toLocaleDateString('tr-TR');
+  // Haritayi tam secilen alanin oranina getir: etrafi cekmesin
+  const p1=map.latLngToContainerPoint(secili.getNorthWest()), p2=map.latLngToContainerPoint(secili.getSouthEast());
+  const aw=Math.abs(p2.x-p1.x), ah=Math.abs(p2.y-p1.y);
+  const kk=Math.min(1050/aw,730/ah), W=Math.max(100,Math.round(aw*kk)), H=Math.max(100,Math.round(ah*kk));
+  const el=map.getContainer();
+  el.style.position='absolute'; el.style.left='0'; el.style.top='0'; el.style.width=W+'px'; el.style.height=H+'px';
+  map.options.zoomSnap=0;
+  map.invalidateSize(false);
+  map.fitBounds(secili,{animate:false,padding:[0,0]});
+  window.onafterprint=()=>{
+    el.style.position=''; el.style.left=''; el.style.top=''; el.style.width=''; el.style.height='';
+    map.options.zoomSnap=1; map.invalidateSize(false); window.onafterprint=null; setStatus('');
+  };
+  setStatus('PDF hazırlanıyor… Yazdırma penceresinde hedef olarak "PDF olarak kaydet"i seçin.');
+  setTimeout(()=>{ window.print(); },2000);
+});
+
+document.getElementById('b_kaydet').addEventListener('click',()=>{
+  setStatus(persist()?'Kaydedildi ('+new Date().toLocaleTimeString('tr-TR')+')':'Kaydedilemedi');
+});
+
+// ---- katman gosterim ----
+function bindToggle(id,layer){ document.getElementById(id).addEventListener('change',e=>{ e.target.checked?layer.addTo(map):map.removeLayer(layer); }); }
+bindToggle('c_pano',G.pano); 
+const G_NOT=L.layerGroup().addTo(map); bindToggle('c_not',G_NOT); bindToggle('c_armatur',G.armatur); bindToggle('c_aghat',G.aghat);
+document.getElementById('c_trafo').addEventListener('change',e=>{ e.target.checked?G.trafo.addTo(map):map.removeLayer(G.trafo); });
+document.getElementById('c_agdirek').addEventListener('change',e=>{ e.target.checked?G.agdirek.addTo(map):map.removeLayer(G.agdirek); });
+document.getElementById('c_aghat').addEventListener('change',e=>{ if(e.target.checked){ G_YENI.addTo(map); G_EH.addTo(map); } else { map.removeLayer(G_YENI); map.removeLayer(G_EH); } });
+document.getElementById('c_etiket').addEventListener('change',e=>{ showLabels=e.target.checked; for(const r of TR){ showLabels?r.m.openTooltip():r.m.closeTooltip(); } });
+
+
+// ---- Bilgisi girilen direkleri isaretle (mavi halka) ----
+const G_ISARET=L.layerGroup().addTo(map);
+const ISARET={};
+const ISARET_ICON=ic('<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#facc15" stroke-width="3.5"/></svg>',24,24);
+function isaretle(rec){
+  if(ISARET[rec.key]) return;
+  ISARET[rec.key]=L.marker(wm2ll(rec.wm),{icon:ISARET_ICON,interactive:false,keyboard:false}).addTo(G_ISARET);
+}
+function isaretKaldir(rec){ if(ISARET[rec.key]){ G_ISARET.removeLayer(ISARET[rec.key]); delete ISARET[rec.key]; } }
+
+// ---- Saha bilgisi formlari ----
+const formEl=document.getElementById('form');
+function secenek(id,lbl,opts,val){
+  return '<label>'+lbl+'</label><select id="'+id+'">'+opts.map(o=>'<option'+(o===val?' selected':'')+'>'+o+'</option>').join('')+'</select>';
+}
+function sayi(id,lbl,val){
+  return '<label>'+lbl+'</label><input id="'+id+'" type="number" step="any" value="'+(val===undefined||val===null?'':val)+'">';
+}
+formEl.addEventListener('keydown',e=>{ if(e.key==='Enter'){ const b=document.getElementById('f_tamam'); if(b){ e.preventDefault(); b.click(); } } });
+function formKapat(){ formEl.style.display='none'; formEl.innerHTML=''; formEl.style.left=''; formEl.style.top=''; formEl.style.transform=''; formEl.style.maxHeight=''; formEl.style.overflow=''; }
+function veriObj(){
+  return {info:INFO,son:SON,armadet:ARMADET,removed:[...removed],notlar:NOTLAR,extras:{
+    trafo:TR.filter(r=>!r.orig).map(r=>({wm:r.wm,name:r.name})),
+    direk:DR.filter(r=>!r.orig).map(r=>({wm:r.wm,trafo:r.trafo,baglan:r.baglan,mev:r.mev?1:0})),
+    hat:EXH
+  }};
+}
+let SONDURUM=null; const GECMIS=[], ILERI=[]; let GERIMOD=false;
+function persist(){
+  const str=JSON.stringify(veriObj());
+  if(!GERIMOD && SONDURUM!==null && str!==SONDURUM){ GECMIS.push(SONDURUM); if(GECMIS.length>200) GECMIS.shift(); ILERI.length=0; gecmisDugme(); }
+  SONDURUM=str;
+  if(HID.size) setTimeout(gorunumUygula,0);
+  try{ localStorage.setItem(STORE,str); return true; }catch(e){ return false; }
+}
+function direkFormu(rec){
+  const v=INFO[rec.key]||SON;
+  formEl.innerHTML='<h3>'+(rec.arm?'Armatür bilgisi (direksiz)':'Direk bilgisi'+(rec.orig?'':(rec.mev?' (yeni tesis edilmiş)':' (yeni LED direk)')))+'</h3>'+
+    secenek('f_tip','Direk tipi',['','Beton','Galvaniz'],v.tip||'')+
+    sayi('f_boy','Direk boyu (m)',v.boy)+
+    sayi('f_kgen','Konsol genişliği (m)',v.kgen)+
+    secenek('f_kaci','Konsol açısı',['','0 derece','15 derece'],v.kaci||'')+
+    secenek('f_ktip','Konsol tipi',['','Bükme','Düz'],v.ktip||'')+
+    sayi('f_arm','Direkteki armatür adedi (en fazla 8)',poleN(rec))+
+    sayi('f_yol','Yol genişliği (m)',v.yol)+
+    sayi('f_guc','Mevcut armatür gücü (W)',v.guc)+
+    '<div class="bt"><button id="f_iptal">İptal</button><button id="f_tamam">Tamam</button></div>';
+  formEl.style.display='block';
+  document.getElementById('f_iptal').onclick=formKapat;
+  document.getElementById('f_tamam').onclick=()=>{
+    const g=id=>document.getElementById(id).value;
+    INFO[rec.key]={tip:g('f_tip'),boy:g('f_boy'),kgen:g('f_kgen'),kaci:g('f_kaci'),ktip:g('f_ktip'),yol:g('f_yol'),guc:g('f_guc')};
+    let an=parseInt(g('f_arm'),10); if(an>MAXARM) an=MAXARM;
+    if(!isNaN(an)&&an>=0){ ARMADET[rec.key]=an; if(an===0) armMarkerKaldir(rec); refreshDirek(rec); }
+    SON={tip:g('f_tip'),boy:g('f_boy'),kgen:g('f_kgen'),kaci:g('f_kaci'),ktip:g('f_ktip'),yol:g('f_yol'),guc:g('f_guc')};
+    isaretle(rec); formKapat(); setStatus(persist()?'Direk bilgisi kaydedildi':'Kaydedilemedi');
+  };
+}
+
+// ---- toplu secim ----
+const SEC=new Set(); const G_SEC=L.layerGroup().addTo(map);
+const SEC_ICON=ic('<svg width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="rgba(6,182,212,.18)" stroke="#06b6d4" stroke-width="3"/></svg>',28,28);
+function secCiz(){
+  G_SEC.clearLayers();
+  for(const r of SEC){ if(!(DR.includes(r)||(r.arm&&ARMR.includes(r.arm)))||!map.hasLayer(r.m)){ SEC.delete(r); continue; } L.marker(wm2ll(r.wm),{icon:SEC_ICON,interactive:false,keyboard:false,zIndexOffset:-500}).addTo(G_SEC); }
+  document.getElementById('b_toplu').textContent=SEC.size?('Seçilenlere bilgi gir ('+SEC.size+')'):'Seçilenlere bilgi gir';
+  if(mode==='sec') setStatus(SEC.size+' nokta (direk/armatür) seçili. Ctrl+kutu: ekle, Shift+direğe tıkla: çıkar, Esc: temizle.');
+}
+let SECALT=null;
+function secTikla(rec,ev){
+  const cikar=ev.shiftKey||SECALT==='cikar', ekle=ev.ctrlKey||ev.metaKey||SECALT==='ekle';
+  if(cikar) SEC.delete(rec);
+  else { if(!ekle) SEC.clear(); SEC.add(rec); }
+  secCiz();
+}
+function secAlt(a){
+  if(mode!=='sec') setMode('sec');
+  SECALT=(SECALT===a)?null:a;
+  document.getElementById('b_secekle').classList.toggle('on',SECALT==='ekle');
+  document.getElementById('b_seccikar').classList.toggle('on',SECALT==='cikar');
+}
+document.getElementById('b_secekle').addEventListener('click',()=>secAlt('ekle'));
+document.getElementById('b_seccikar').addEventListener('click',()=>secAlt('cikar'));
+let secBas=null, secKutu=null;
+const mapEl=map.getContainer();
+mapEl.addEventListener('pointerdown',e=>{
+  if(!BOXM.includes(mode)||e.target.closest('.leaflet-marker-icon,.leaflet-control,.leaflet-popup')) return;
+  mapEl.style.touchAction='none';
+  secBas=map.mouseEventToLatLng(e);
+  if(secKutu){ map.removeLayer(secKutu); secKutu=null; }
+  secKutu=L.rectangle([secBas,secBas],{color:'#06b6d4',weight:2,fillOpacity:.1,interactive:false}).addTo(map);
+  try{ mapEl.setPointerCapture(e.pointerId); }catch(_){}
+});
+mapEl.addEventListener('pointermove',e=>{ if(BOXM.includes(mode)&&secBas&&secKutu) secKutu.setBounds([secBas,map.mouseEventToLatLng(e)]); });
+mapEl.addEventListener('pointerup',e=>{
+  if(!BOXM.includes(mode)||!secBas) return;
+  const b=L.latLngBounds(secBas,map.mouseEventToLatLng(e)); secBas=null;
+  if(secKutu){ map.removeLayer(secKutu); secKutu=null; }
+  if(mode==='delhat'){ hatKutuSec(b); return; }
+  if(mode==='not'){ notKutu(b); return; }
+  if(mode==='pdfalan'){
+    const kk=Math.abs(b.getNorth()-b.getSouth())<2e-5||Math.abs(b.getEast()-b.getWest())<2e-5;
+    if(kk){ setStatus('Alan çok küçük, daha büyük bir kutu çizin.'); return; }
+    setMode('pdfalan'); pdfCikar(b); return;
+  }
+  const cikar=e.shiftKey||SECALT==='cikar', ekle=e.ctrlKey||e.metaKey||SECALT==='ekle';
+  const kucuk=Math.abs(b.getNorth()-b.getSouth())<2e-6&&Math.abs(b.getEast()-b.getWest())<2e-6;
+  if(kucuk){ if(!ekle&&!cikar){ SEC.clear(); secCiz(); } return; }
+  if(!ekle&&!cikar) SEC.clear();
+  for(const r of DR){ if(!map.hasLayer(r.m)) continue; if(b.contains(wm2ll(r.wm))){ if(cikar) SEC.delete(r); else SEC.add(r); } }
+  for(const a of ARMR){ if(poleOf(a.wm)||!map.hasLayer(a.m)) continue; if(b.contains(wm2ll(a.wm))){ if(cikar) SEC.delete(a.rec); else SEC.add(a.rec); } }
+  secCiz();
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&mode==='pdfalan') setMode('pdfalan'); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&mode==='sec'&&formEl.style.display!=='block'){ SEC.clear(); secCiz(); } });
+document.getElementById('b_toplu').addEventListener('click',()=>{
+  if(!SEC.size){ setStatus('Önce Seç ile direkleri seçin.'); return; }
+  const v=SON||{};
+  formEl.innerHTML='<h3>Toplu bilgi ('+SEC.size+' nokta)</h3><div style="font-size:12px;color:#555;margin-bottom:4px">Boş bırakılan alan değiştirilmez.</div>'+secenek('f_durum','Durum',['','Yapıldı','Yapılmadı','Sahada eklendi'],'')+
+    secenek('f_tip','Direk tipi',['','Beton','Galvaniz'],v.tip||'')+
+    sayi('f_boy','Direk boyu (m)',v.boy)+
+    sayi('f_kgen','Konsol genişliği (m)',v.kgen)+
+    secenek('f_kaci','Konsol açısı',['','0 derece','15 derece'],v.kaci||'')+
+    secenek('f_ktip','Konsol tipi',['','Bükme','Düz'],v.ktip||'')+
+    sayi('f_arm','Direkteki armatür adedi (en fazla 8)',undefined)+
+    sayi('f_yol','Yol genişliği (m)',v.yol)+
+    sayi('f_guc','Mevcut armatür gücü (W)',v.guc)+
+    '<div class="bt"><button id="f_iptal">İptal</button><button id="f_tamam">Tamam</button></div>';
+  formEl.style.display='block';
+  document.getElementById('f_iptal').onclick=formKapat;
+  document.getElementById('f_tamam').onclick=()=>{
+    const g=id=>document.getElementById(id).value;
+    const alan={durum:g('f_durum'),tip:g('f_tip'),boy:g('f_boy'),kgen:g('f_kgen'),kaci:g('f_kaci'),ktip:g('f_ktip'),yol:g('f_yol'),guc:g('f_guc')};
+    let an=parseInt(g('f_arm'),10); if(an>MAXARM) an=MAXARM;
+    for(const rec of SEC){
+      if(!map.hasLayer(rec.m)) continue; // gizli/kapali katmandakilere dokunma
+      const o=Object.assign({},INFO[rec.key]||{});
+      for(const k in alan){ if(alan[k]!=='') o[k]=alan[k]; }
+      INFO[rec.key]=o;
+      if(!isNaN(an)&&an>=0){ ARMADET[rec.key]=an; if(an===0) armMarkerKaldir(rec); refreshDirek(rec); }
+      isaretle(rec);
+    }
+    SON=Object.assign({},SON,Object.fromEntries(Object.entries(alan).filter(([k,x])=>x!=='')));
+    formKapat(); setStatus(persist()?(SEC.size+' direğe bilgi yazıldı ve kaydedildi'):'Kaydedilemedi');
+  };
+});
+
+function hatFormu(key,uzunluk,sonra){
+  const v=INFO[key]||{};
+  formEl.innerHTML='<h3>Hat bilgisi</h3>'+
+    sayi('f_mes','Direkler arası mesafe (m)',v.mes===undefined?uzunluk.toFixed(1):v.mes)+
+    '<div class="bt"><button id="f_iptal">İptal</button><button id="f_tamam">Tamam</button></div>';
+  formEl.style.display='block';
+  document.getElementById('f_iptal').onclick=formKapat;
+  document.getElementById('f_tamam').onclick=()=>{
+    const g=id=>document.getElementById(id).value;
+    INFO[key]={mes:g('f_mes')};
+    formKapat(); setStatus(persist()?'Hat bilgisi kaydedildi':'Kaydedilemedi'); if(sonra) sonra();
+  };
+}
+
+// ---- Bilgi: trafoya bagli LED adedi ----
+const kf=(x,y)=>Math.round(x)+','+Math.round(y);
+function agrafYap(){
+  const adj={}, pos={};
+  const ekle=(c)=>{
+    const a=kf(c[0],c[1]), b=kf(c[2],c[3]);
+    pos[a]=[c[0],c[1]]; pos[b]=[c[2],c[3]];
+    (adj[a]=adj[a]||[]).push(b); (adj[b]=adj[b]||[]).push(a);
+  };
+  for(const c of VERI.aghat.c){ if(removed.has('L:'+c.map(v=>v.toFixed(2)).join(','))) continue; ekle(c); }
+  for(const h of EXH) ekle(h);
+  return {adj,pos};
+}
+let AGRAF=agrafYap();
+function agdugumleri(wm){
+  let best=null,bd=Infinity;
+  for(const k in AGRAF.pos){ const p=AGRAF.pos[k], d=Math.hypot(p[0]-wm[0],p[1]-wm[1]); if(d<bd){bd=d;best=k;} }
+  if(best===null||bd>30) return [];
+  const depth={}; depth[best]=0; const q=[best];
+  for(let i=0;i<q.length;i++){ const u=q[i]; for(const v of AGRAF.adj[u]) if(depth[v]===undefined){ depth[v]=depth[u]+1; q.push(v); } }
+  return q.map(k=>({p:AGRAF.pos[k],d:depth[k],k}));
+}
+// ---- hat ekle / sil ----
+const G_EH=L.layerGroup().addTo(map);
+let HATBAS=null;
+const EXPL=[];
+function ehCiz(){
+  if(KURUYOR) return;
+  G_EH.clearLayers(); EXPL.length=0;
+  EXH.forEach((h,i)=>{
+    if(segGizli(h)) return;
+    const pl=L.polyline([wm2ll([h[0],h[1]]),wm2ll([h[2],h[3]])],{color:'#1e90ff',weight:3,opacity:.9}).addTo(G_EH);
+    EXPL.push({pl,i});
+    pl.on('click',()=>{ if(mode==='saha'){ const uz=Math.hypot(h[2]-h[0],h[3]-h[1]); hatFormu('H:'+h.map(v=>v.toFixed(2)).join(','),uz); } });
+  });
+}
+function orijinalHatSil(key){
+  removed.add(key);
+  const pl=HATREF[key]; if(pl) G.aghat.removeLayer(pl);
+  AGRAF=agrafYap(); persist(); setStatus('Hat silindi. Bağlantısı kopan direkler "Trafoya bağlı olmayanlar" altına düşer.');
+}
+function hatTik(rec){
+  if(!HATBAS){ HATBAS=rec; setStatus('İkinci direğe, armatüre veya trafoya tıklayın.'); return; }
+  if(HATBAS.wm[0]===rec.wm[0]&&HATBAS.wm[1]===rec.wm[1]){ setStatus('Aynı noktayı seçtiniz, ikinci noktaya tıklayın.'); return; }
+  EXH.push([HATBAS.wm[0],HATBAS.wm[1],rec.wm[0],rec.wm[1]]);
+  HATBAS=null; ehCiz(); AGRAF=agrafYap(); persist(); setStatus('Hat eklendi. Yeni hat için ilk noktaya tıklayın.');
+}
+const G_NUM=L.layerGroup().addTo(map);
+function numYaz(wm,n,yeni){
+  L.tooltip({permanent:true,direction:'right',offset:[9,0],className:'numara'+(yeni?' numara-yeni':''),interactive:false}).setContent(String(n)).setLatLng(wm2ll(wm)).addTo(G_NUM);
+}
+function bilgiGoster(rec){
+  const dugum=agdugumleri(rec.wm);
+  const yakin=(wm)=>{ let bd=Infinity; for(const n of dugum){ if(Math.hypot(wm[0]-n.p[0],wm[1]-n.p[1])<6 && n.d<bd) bd=n.d; } return bd; };
+  const liste=[]; let mevcut=0, yeni=0, tesis=0;
+  for(const d of DR){
+    if(!d.orig) continue;
+    const bd=yakin(d.wm); if(bd===Infinity) continue;
+    const n=poleN(d), c0=poleC0(d.wm);
+    mevcut+=Math.min(n,c0); yeni+=Math.max(0,n-c0);
+    if(n>0) liste.push({wm:d.wm,d:bd,n,yeni:false});
+  }
+  for(const a of ARMR){
+    if(DR.some(d=>(d.orig||d.mev) && Math.hypot(a.wm[0]-d.wm[0],a.wm[1]-d.wm[1])<5)) continue;
+    const bd=yakin(a.wm); if(bd===Infinity) continue;
+    const na=poleN(a.rec); mevcut+=Math.min(na,1); yeni+=Math.max(0,na-1); if(na>0) liste.push({wm:a.wm,d:bd,n:na,yeni:false});
+  }
+  liste.sort((x,y)=>x.d-y.d);
+  for(const d of DR){ if(!d.orig && d.trafo===rec.key){ const n=poleN(d); if(d.mev){ tesis+=n; } else { yeni+=n; if(n>0) liste.push({wm:d.wm,d:1e9,n,yeni:true}); } } }
+  G_NUM.clearLayers();
+  let k=1;
+  for(const it of liste){ numYaz(it.wm,it.n===1?String(k):(k+'-'+(k+it.n-1)),it.yeni); k+=it.n; }
+  document.getElementById('bilgi_ic').innerHTML=
+    '<b>'+rec.name+'</b><br>Mevcut LED: <b>'+mevcut+'</b><br>Yeni eklenen LED: <b>'+yeni+'</b><br>Toplam: <b>'+(mevcut+yeni)+'</b>'+(tesis?'<br><span style="color:#555">Yeni tesis edilmiş armatür: <b>'+tesis+'</b> (toplama dahil değil)</span>':'')+'<br><a href="'+gmapsLink(rec.wm)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:6px 10px;background:#2563eb;color:#fff;text-decoration:none;border-radius:6px">📍 Konuma git</a>';
+}
+
+// ================= v17 YENILIKLER =================
+const BOXM=['sec','pdfalan','delhat','not'];
+
+// ---- tum nesneleri (yeniden) kur: baslangic + geri/ileri al ----
+function kurAll(){
+  KURUYOR=true;
+  G.trafo.clearLayers(); G.agdirek.clearLayers(); G.armatur.clearLayers(); G_X.clearLayers(); G_ISARET.clearLayers(); G_NUM.clearLayers();
+  for(const k in ISARET) delete ISARET[k];
+  xDrawn.clear(); XLIST.length=0; TR.length=0; DR.length=0; ARMR.length=0;
+  for(const key of removed){
+    if(key[0]==='D'||key[0]==='A'){ const c=key.slice(2).split(',').map(Number); if(c.length===2&&!isNaN(c[0])) xMark(c); }
+  }
+  for(const p of ARM){
+    const key=K('A',p);
+    if(removed.has(key)) continue;
+    const m=L.marker(wm2ll(p),{icon:ICO.armatur}).addTo(G.armatur);
+    const ar={m,wm:p,key,orig:true}; ARMR.push(ar);
+    ar.rec={m,wm:p,key,orig:true,arm:ar};
+    m.on('click',(ev)=>{
+      const hedef=poleOf(p)||ar.rec;
+      if(mode==='addhat'){ hatTik({wm:p,key:key}); return; }
+      if(mode==='saha'){ direkFormu(hedef); return; }
+      if(mode==='sec'){ secTikla(hedef,(ev&&ev.originalEvent)||{}); return; }
+      if(mode==='addarm'){ if(!selTrafo) setStatus('Önce trafoya tıklayın.'); else armEkle(hedef); return; }
+      if(mode==='delarm'){ armSil(hedef); return; }
+      if(mode!=='deldirek') return;
+      G.armatur.removeLayer(m); removed.add(key);
+      const i=ARMR.indexOf(ar); if(i>=0) ARMR.splice(i,1);
+      xMark(p); persist(); setStatus('');
+    });
+  }
+  for(const key in HATREF){
+    const pl=HATREF[key];
+    if(removed.has(key)){ if(G.aghat.hasLayer(pl)) G.aghat.removeLayer(pl); }
+    else if(!G.aghat.hasLayer(pl)) G.aghat.addLayer(pl);
+  }
+  VERI.trafobina.n.forEach((p,i)=>{ const wm=[p[0],p[1]]; if(!removed.has(K('T',wm))) addTrafo(wm,VERI.etiket[i],true); });
+  VERI.agdirek.n.forEach(p=>{ const wm=[p[0],p[1]]; if(!removed.has(K('D',wm))) addDirek(wm,true); });
+  ((EX&&EX.trafo)||[]).forEach(t=>addTrafo(t.wm,t.name,false));
+  ((EX&&EX.direk)||[]).forEach(d=>addDirek(d.wm,false,d.trafo,d.baglan,d.mev));
+  ARMR.forEach(a=>{ if(!poleOf(a.wm)&&poleN(a.rec)>=2) refreshDirek(a.rec); });
+  for(const d of DR){ if(INFO[d.key]) isaretle(d); }
+  for(const a of ARMR){ if(INFO[a.key]) isaretle(a.rec); }
+  AGRAF=agrafYap();
+  KURUYOR=false;
+  ehCiz(); drawLines(); notlarCiz();
+  if(HID.size) gorunumUygula(); else KPC=null;
+}
+
+// ---- geri al / ileri al ----
+function gecmisDugme(){
+  const g=document.getElementById('b_geri'), i=document.getElementById('b_ileri');
+  if(!g||!i) return;
+  g.textContent='↶ Geri al'+(GECMIS.length?' ('+GECMIS.length+')':''); i.textContent='↷ İleri al'+(ILERI.length?' ('+ILERI.length+')':'');
+  g.style.opacity=GECMIS.length?1:.45; i.style.opacity=ILERI.length?1:.45;
+}
+function durumUygula(str){
+  const o=JSON.parse(str); GERIMOD=true;
+  try{
+    formKapat(); SEC.clear(); G_SEC.clearLayers(); HATBAS=null; hatSecTemizle();
+    removed.clear(); (o.removed||[]).forEach(k=>removed.add(k));
+    for(const k in INFO) delete INFO[k]; Object.assign(INFO,o.info||{});
+    for(const k in ARMADET) delete ARMADET[k]; Object.assign(ARMADET,o.armadet||{});
+    SON=o.son||{};
+    EXH.length=0; ((o.extras&&o.extras.hat)||[]).forEach(h=>EXH.push(h.slice()));
+    EX=o.extras||{trafo:[],direk:[]};
+    NOTLAR.length=0; (o.notlar||[]).forEach(n=>NOTLAR.push(n));
+    kurAll();
+  } finally { GERIMOD=false; }
+  SONDURUM=str;
+  try{ localStorage.setItem(STORE,str); }catch(_){}
+  gecmisDugme();
+}
+function geriAl(){
+  if(!GECMIS.length){ setStatus('Geri alınacak işlem yok.'); return; }
+  ILERI.push(SONDURUM); durumUygula(GECMIS.pop()); setStatus('Geri alındı.');
+}
+function ileriAl(){
+  if(!ILERI.length){ setStatus('İleri alınacak işlem yok.'); return; }
+  GECMIS.push(SONDURUM); durumUygula(ILERI.pop()); setStatus('İleri alındı.');
+}
+document.getElementById('b_geri').addEventListener('click',geriAl);
+document.getElementById('b_ileri').addEventListener('click',ileriAl);
+
+// ---- konum ----
+let kW=null,kNok=null,kDaire=null,kTak=false;
+function konumKapat(){
+  if(kW!==null){ try{ navigator.geolocation.clearWatch(kW); }catch(_){} kW=null; }
+  if(kNok){ map.removeLayer(kNok); kNok=null; } if(kDaire){ map.removeLayer(kDaire); kDaire=null; }
+  kTak=false;
+  document.getElementById('b_konum').classList.remove('on'); document.getElementById('b_takip').classList.remove('on');
+}
+document.getElementById('b_konum').addEventListener('click',()=>{
+  if(kW!==null){ konumKapat(); setStatus('Konum kapatıldı.'); return; }
+  if(!navigator.geolocation){ setStatus('Bu cihaz/tarayıcı konum desteklemiyor.'); return; }
+  let ilk=true;
+  document.getElementById('b_konum').classList.add('on');
+  setStatus('Konum aranıyor… (izin isterse "İzin ver"e basın)');
+  kW=navigator.geolocation.watchPosition(p=>{
+    const ll=[p.coords.latitude,p.coords.longitude], acc=p.coords.accuracy||0;
+    if(!kNok){
+      kDaire=L.circle(ll,{radius:acc,color:'#2563eb',weight:1,fillColor:'#3b82f6',fillOpacity:.15,interactive:false}).addTo(map);
+      kNok=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#2563eb',fillOpacity:1,interactive:false}).addTo(map);
+    } else { kNok.setLatLng(ll); kDaire.setLatLng(ll); kDaire.setRadius(acc); }
+    if(ilk){ ilk=false; map.setView(ll,Math.max(map.getZoom(),17)); }
+    else if(kTak) map.panTo(ll);
+    setStatus('Konum: ±'+Math.round(acc)+' m'+(kTak?' (takip açık)':''));
+  },err=>{
+    setStatus('Konum alınamadı: '+err.message+'. Cihazın konumunu ve tarayıcının konum iznini açın.');
+  },{enableHighAccuracy:true,maximumAge:3000,timeout:30000});
+});
+document.getElementById('b_takip').addEventListener('click',()=>{
+  if(kW===null){ setStatus('Önce Konum düğmesine basın.'); return; }
+  kTak=!kTak; document.getElementById('b_takip').classList.toggle('on',kTak);
+  if(kTak&&kNok) map.panTo(kNok.getLatLng());
+  setStatus(kTak?'Takip açık: harita sizi izler. Haritayı elinizle kaydırırsanız takip kapanır.':'Takip kapalı.');
+});
+map.on('dragstart',()=>{ if(kTak){ kTak=false; document.getElementById('b_takip').classList.remove('on'); } });
+
+// ---- harita dondurme (iki parmak) ----
+let DON=false;
+function donEtiket(){ const b=document.getElementById('b_don'); b.textContent='Döndür: '+(DON?'açık':'kapalı'); b.classList.toggle('on',DON); }
+function donKapat(){
+  if(!ROT) return;
+  if(DON){ try{ map.touchRotate.disable(); }catch(_){} DON=false; }
+  try{ if(map.getBearing()!==0) map.setBearing(0); }catch(_){}
+  donEtiket();
+}
+document.getElementById('b_don').addEventListener('click',()=>{
+  if(!ROT){ setStatus('Döndürme eklentisi yüklenemedi (internet gerekir). Harita dönmeden çalışır.'); return; }
+  if(BOXM.includes(mode)) setMode(mode); // kutu modunu kapat
+  DON=!DON;
+  try{ DON?map.touchRotate.enable():map.touchRotate.disable(); }catch(_){}
+  donEtiket();
+  setStatus(DON?'İki parmakla döndürebilirsiniz. Kutu çizen düğmelerde harita otomatik kuzeye döner.':'Döndürme kapalı.');
+});
+document.getElementById('b_kuzey').addEventListener('click',()=>{ if(ROT){ try{ map.setBearing(0); }catch(_){} } else setStatus('Döndürme yok, harita zaten kuzeyde.'); });
+
+// ---- bilgi kutusu tasima ----
+(function(){
+  const bx=document.getElementById('bilgi'), h=document.getElementById('bilgi_tut'); let d=null;
+  h.addEventListener('pointerdown',e=>{ const r=bx.getBoundingClientRect(); d={dx:e.clientX-r.left,dy:e.clientY-r.top}; try{ h.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); });
+  h.addEventListener('pointermove',e=>{
+    if(!d) return;
+    let x=e.clientX-d.dx, y=e.clientY-d.dy;
+    x=Math.max(0,Math.min(window.innerWidth-70,x)); y=Math.max(0,Math.min(window.innerHeight-40,y));
+    bx.style.left=x+'px'; bx.style.top=y+'px';
+  });
+  h.addEventListener('pointerup',()=>{ d=null; }); h.addEventListener('pointercancel',()=>{ d=null; });
+})();
+
+// ---- hat secimi (kutu) / hat uzerine nokta ----
+const HSEL=[]; const G_HSEC=L.layerGroup().addTo(map);
+function hatAdaylari(){
+  const out=[];
+  for(const key in HATREF){ if(removed.has(key)) continue; if(!map.hasLayer(HATREF[key])) continue; const c=key.slice(2).split(',').map(Number); out.push({t:'o',key,a:[c[0],c[1]],b:[c[2],c[3]],ik:'H:'+key.slice(2)}); }
+  for(const x of EXPL){ if(!map.hasLayer(x.pl)) continue; const h=EXH[x.i]; if(!h) continue; out.push({t:'e',i:x.i,a:[h[0],h[1]],b:[h[2],h[3]],ik:'H:'+h.map(v=>v.toFixed(2)).join(',')}); }
+  for(const x of BGL){ if(!map.hasLayer(x.pl)||!x.r.baglan) continue; out.push({t:'b',r:x.r,a:x.r.wm,b:x.r.baglan,ik:'H:'+x.r.key}); }
+  return out;
+}
+function segRect(a,b,x1,y1,x2,y2){
+  let t0=0,t1=1; const dx=b[0]-a[0], dy=b[1]-a[1];
+  const p=[-dx,dx,-dy,dy], q=[a[0]-x1,x2-a[0],a[1]-y1,y2-a[1]];
+  for(let k=0;k<4;k++){
+    if(p[k]===0){ if(q[k]<0) return false; }
+    else { const r=q[k]/p[k]; if(p[k]<0){ if(r>t1) return false; if(r>t0) t0=r; } else { if(r<t0) return false; if(r<t1) t1=r; } }
+  }
+  return true;
+}
+function projSeg(w,a,b){
+  const dx=b[0]-a[0], dy=b[1]-a[1], L2=dx*dx+dy*dy;
+  let t=L2?((w[0]-a[0])*dx+(w[1]-a[1])*dy)/L2:0; t=Math.max(0,Math.min(1,t));
+  const p=[a[0]+t*dx,a[1]+t*dy];
+  return {p,d:Math.hypot(w[0]-p[0],w[1]-p[1]),t};
+}
+function enYakinHat(wm,pxTol){
+  const tol=pxTol*156543.03392/Math.pow(2,map.getZoom());
+  let best=null;
+  for(const h of hatAdaylari()){
+    const r=projSeg(wm,h.a,h.b);
+    if(r.d<=tol&&(!best||r.d<best.d)){ best=Object.assign({},h,{p:r.p,d:r.d}); }
+  }
+  return best;
+}
+function hatSecTemizle(){
+  HSEL.length=0; G_HSEC.clearLayers();
+  if(document.getElementById('h_sil')) formKapat();
+}
+function hatSecGoster(){
+  G_HSEC.clearLayers();
+  for(const h of HSEL) L.polyline([wm2ll(h.a),wm2ll(h.b)],{color:'#dc2626',weight:7,opacity:.8,interactive:false}).addTo(G_HSEC);
+  if(!HSEL.length){ formKapat(); setStatus('Kutunun değdiği hat yok. Tekrar deneyin.'); return; }
+  formEl.innerHTML='<h3>'+HSEL.length+' hat seçildi</h3><div style="font-size:12px;color:#555">Kırmızı hatlar seçili. Başka kutu çizerek seçimi değiştirebilirsiniz.</div>'+
+    '<div class="bt"><button id="h_iptal">Seçimi bırak</button><button id="h_bilgi">Bilgi gir</button><button id="h_sil" style="background:#fee2e2">Sil</button></div>';
+  formEl.style.display='block'; formEl.style.left='10px'; formEl.style.top='140px'; formEl.style.transform='none';
+  document.getElementById('h_iptal').onclick=()=>{ hatSecTemizle(); formKapat(); setStatus('Seçim bırakıldı.'); };
+  document.getElementById('h_sil').onclick=hatSil;
+  document.getElementById('h_bilgi').onclick=()=>{
+    const kuyruk=HSEL.slice();
+    const sirada=()=>{
+      const h=kuyruk.shift();
+      if(!h){ hatSecTemizle(); formKapat(); setStatus('Hat bilgileri girildi.'); return; }
+      hatFormu(h.ik,Math.hypot(h.b[0]-h.a[0],h.b[1]-h.a[1]),sirada);
+    };
+    sirada();
+  };
+  setStatus(HSEL.length+' hat seçildi.');
+}
+function hatKutuSec(b){
+  const p1=map.latLngToContainerPoint(b.getNorthWest()), p2=map.latLngToContainerPoint(b.getSouthEast());
+  const lo=ll2wm(b.getSouth(),b.getWest()), hi=ll2wm(b.getNorth(),b.getEast());
+  HSEL.length=0;
+  if(Math.abs(p2.x-p1.x)<10&&Math.abs(p2.y-p1.y)<10){
+    const sg=enYakinHat([(lo[0]+hi[0])/2,(lo[1]+hi[1])/2],18);
+    if(sg) HSEL.push(sg);
+  } else {
+    const x1=Math.min(lo[0],hi[0]), x2=Math.max(lo[0],hi[0]), y1=Math.min(lo[1],hi[1]), y2=Math.max(lo[1],hi[1]);
+    for(const h of hatAdaylari()){ if(segRect(h.a,h.b,x1,y1,x2,y2)) HSEL.push(h); }
+  }
+  hatSecGoster();
+}
+function hatSil(){
+  const n=HSEL.length, eIdx=[];
+  for(const h of HSEL){
+    if(h.t==='o'){ removed.add(h.key); const pl=HATREF[h.key]; if(pl&&G.aghat.hasLayer(pl)) G.aghat.removeLayer(pl); }
+    else if(h.t==='e') eIdx.push(h.i);
+    else if(h.t==='b') h.r.baglan=null;
+  }
+  eIdx.sort((a,b)=>b-a).forEach(i=>EXH.splice(i,1));
+  HSEL.length=0; G_HSEC.clearLayers(); formKapat();
+  AGRAF=agrafYap(); ehCiz(); drawLines(); persist();
+  setStatus(n+' hat silindi. (Yanlışsa "Geri al")');
+}
+// hat uzerine direk/armatur: hatti bol
+function hatBol(sg,trafo){
+  const p=sg.p;
+  let nr;
+  if(sg.t==='o'){
+    removed.add(sg.key); const pl=HATREF[sg.key]; if(pl&&G.aghat.hasLayer(pl)) G.aghat.removeLayer(pl);
+    EXH.push([sg.a[0],sg.a[1],p[0],p[1]],[p[0],p[1],sg.b[0],sg.b[1]]);
+    AGRAF=agrafYap(); ehCiz();
+    nr=addDirek(p,false,trafo.key,null);
+  } else if(sg.t==='e'){
+    EXH.splice(sg.i,1,[sg.a[0],sg.a[1],p[0],p[1]],[p[0],p[1],sg.b[0],sg.b[1]]);
+    AGRAF=agrafYap(); ehCiz();
+    nr=addDirek(p,false,trafo.key,null);
+  } else {
+    const eski=sg.r.baglan; sg.r.baglan=p;
+    nr=addDirek(p,false,trafo.key,eski);
+  }
+  persist();
+  return nr;
+}
+
+// ---- notlar ----
+function notlarCiz(){
+  G_NOT.clearLayers();
+  for(const n of NOTLAR){
+    const bb=L.latLngBounds(n.b);
+    L.rectangle(bb,{color:'#f59e0b',weight:2,dashArray:'6 4',fillColor:'#fde68a',fillOpacity:.15,interactive:false}).addTo(G_NOT);
+    const m=L.marker(bb.getNorthWest(),{icon:L.divIcon({className:'nk-ic',html:'📝',iconSize:[22,22],iconAnchor:[11,11]}),zIndexOffset:2000}).addTo(G_NOT);
+    if(n.t){ const d=document.createElement('div'); d.textContent=n.t.length>80?n.t.slice(0,80)+'…':n.t; m.bindTooltip(d,{direction:'right'}); }
+    m.on('click',()=>notFormu(n,false));
+  }
+}
+function notKutu(b){
+  if(Math.abs(b.getNorth()-b.getSouth())<2e-5||Math.abs(b.getEast()-b.getWest())<2e-5){ setStatus('Alan çok küçük, daha büyük bir kutu çizin.'); return; }
+  const n={id:Date.now(),b:[[b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()]],t:''};
+  NOTLAR.push(n); notlarCiz();
+  setMode('not'); // modu kapat
+  notFormu(n,true);
+}
+function notFormu(n,yeni){
+  formEl.innerHTML='<h3>Not</h3><textarea id="n_t" rows="6" placeholder="Notunuzu yazın…"></textarea>'+
+    '<div class="bt"><button id="n_sil">Notu sil</button><button id="n_kapat">Kapat</button></div>';
+  document.getElementById('n_t').value=n.t||'';
+  formEl.style.display='block'; formEl.style.left='10px'; formEl.style.top='140px'; formEl.style.transform='none';
+  document.getElementById('n_kapat').onclick=()=>{
+    n.t=document.getElementById('n_t').value.trim();
+    if(!n.t&&yeni){ const i=NOTLAR.indexOf(n); if(i>=0) NOTLAR.splice(i,1); }
+    formKapat(); persist(); notlarCiz(); setStatus(n.t?'Not kaydedildi.':'Boş not eklenmedi.');
+  };
+  document.getElementById('n_sil').onclick=()=>{
+    const i=NOTLAR.indexOf(n); if(i>=0) NOTLAR.splice(i,1);
+    formKapat(); persist(); notlarCiz(); setStatus('Not silindi.');
+  };
+  setTimeout(()=>{ try{ document.getElementById('n_t').focus(); }catch(_){} },50);
+}
+function notSatirlari(t){
+  const rows=[['No','Enlem (merkez)','Boylam (merkez)','Not']];
+  let bnd=null; if(t){ bnd=kapsamSinir(t); if(bnd) bnd=bnd.pad(0.3); }
+  let k=1;
+  for(const n of NOTLAR){
+    const c=L.latLngBounds(n.b).getCenter();
+    if(bnd&&!bnd.contains(c)) continue;
+    rows.push([k++,c.lat.toFixed(7),c.lng.toFixed(7),n.t]);
+  }
+  return rows;
+}
+// ---- baslat ----
+
+
+const DURUM_RENK={'Yapıldı':'#facc15','Yapılmadı':'#ef4444','Sahada eklendi':'#16a34a'};
+function isaretle(rec){
+  if(ISARET[rec.key]){ G_ISARET.removeLayer(ISARET[rec.key]); delete ISARET[rec.key]; }
+  const dr=(INFO[rec.key]&&INFO[rec.key].durum)||(rec.orig?'Yapıldı':'Sahada eklendi');
+  const col=DURUM_RENK[dr]||'#facc15';
+  const ico=ic('<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="'+col+'" stroke-width="5"/></svg>',30,30);
+  ISARET[rec.key]=L.marker(wm2ll(rec.wm),{icon:ico,interactive:false,keyboard:false}).addTo(G_ISARET);
+}
+const GUCLER=[...new Set(Object.values(PROJ).map(p=>p.guc).filter(Boolean).concat(['20','30','40','50','60','80','100','120','150']))].sort((a,b)=>a-b);
+function direkFormu(rec){
+  const PD=PROJ[rec.key]||{}; const v0=INFO[rec.key];
+  const v=v0||{};
+  const durum=v.durum||(rec.orig?'Yapıldı':'Sahada eklendi');
+  const boy=(v.boy!==undefined&&v.boy!=='')?v.boy:(PD.boy||'');
+  const guc=(v.guc!==undefined&&v.guc!=='')?v.guc:(PD.guc||'');
+  const gsec=GUCLER.slice(); if(guc&&!gsec.includes(String(guc))) gsec.push(String(guc));
+  const projSatir=rec.orig?('<div style="background:#eef;padding:4px 6px;margin:2px 0;font-size:12px"><b>Projede:</b> direk '+(PD.ad||'-')+' · tip/boy '+(PD.tip||'-')+' · armatür '+(PD.arm||0)+' adet · '+(PD.guc||'-')+' W</div>'):'';
+  formEl.innerHTML='<h3>'+(rec.arm?'Armatür bilgisi (direksiz)':'Direk '+(PD.ad||'')+(rec.orig?'':(rec.mev?' (yeni tesis edilmiş)':' (sahada eklendi)')))+'</h3>'+projSatir+
+    secenek('f_durum','Durum',['Yapıldı','Yapılmadı','Sahada eklendi'],durum)+
+    secenek('f_tip','Direk tipi',['','Beton','Galvaniz'],v.tip||'')+
+    sayi('f_boy','Sahada direk boyu (m)'+(PD.boy?' — projede '+PD.boy:''),boy)+
+    sayi('f_kgen','Konsol genişliği (m)',v.kgen)+
+    secenek('f_kaci','Konsol açısı',['','0 derece','15 derece'],v.kaci||'')+
+    secenek('f_ktip','Konsol tipi',['','Bükme','Düz'],v.ktip||'')+
+    sayi('f_arm','Sahada armatür adedi (en fazla 8)'+(rec.orig?' — projede '+(PD.arm||0)+' adet':''),poleN(rec))+
+    secenek('f_guc','Sahada armatür gücü (W)'+(PD.guc?' — projede '+PD.guc:''),[''].concat(gsec),String(guc))+
+    sayi('f_yol','Yol genişliği (m)',v.yol)+
+    '<div class="bt"><button id="f_iptal">İptal</button><button id="f_tamam">Tamam</button></div>';
+  formEl.style.display='block';
+  document.getElementById('f_iptal').onclick=formKapat;
+  document.getElementById('f_tamam').onclick=()=>{
+    const g=id=>document.getElementById(id).value;
+    INFO[rec.key]={durum:g('f_durum'),tip:g('f_tip'),boy:g('f_boy'),kgen:g('f_kgen'),kaci:g('f_kaci'),ktip:g('f_ktip'),yol:g('f_yol'),guc:g('f_guc')};
+    let an=parseInt(g('f_arm'),10); if(an>MAXARM) an=MAXARM;
+    if(!isNaN(an)&&an>=0){ ARMADET[rec.key]=an; if(an===0) armMarkerKaldir(rec); refreshDirek(rec); }
+    SON={tip:g('f_tip'),boy:'',kgen:g('f_kgen'),kaci:g('f_kaci'),ktip:g('f_ktip'),yol:g('f_yol'),guc:''};
+    isaretle(rec); formKapat(); setStatus(persist()?'Direk bilgisi kaydedildi':'Kaydedilemedi');
+  };
+}
+
+kurAll(); SONDURUM=JSON.stringify(veriObj()); gecmisDugme();
+// ---- baslangicta tum trafolar kapali (tablet kasmasin): "Trafo gizle/goster" panelinden istenen trafo acilir ----
+setTimeout(()=>{ try{
+  TR.forEach(t=>HID.add(t.key));
+  for(const t of TR) G.trafo.removeLayer(t.m);
+  for(const d of DR){ G.agdirek.removeLayer(d.m); const im=ISARET[d.key]; if(im) G_ISARET.removeLayer(im); }
+  for(const a of ARMR) G.armatur.removeLayer(a.m);
+  for(const p of PANOREF) G.pano.removeLayer(p.m);
+  for(const k in HATREF) G.aghat.removeLayer(HATREF[k]);
+  ehCiz(); drawLines();
+  setStatus('Tüm trafolar kapalı. "Trafo gizle/göster" ile istediğiniz trafoyu açın.');
+}catch(e){ console.error(e); } },0);
+
+// ---- DXF disa aktarma (Web Mercator, sembol olcegi 3, AutoCAD R12) ----
+function kapsam(t){
+  if(Array.isArray(t)){
+    if(t.length===1) t=t[0];
+    else if(!t.length) t=null;
+    else { const L2=t.map(x=>kapsam(x)); const any=(f)=>(v)=>L2.some(k=>k[f](v));
+      return {tum:false,t:t[0],liste:t,trIn:any('trIn'),poleIn:any('poleIn'),armIn:any('armIn'),segIn:any('segIn'),panoIn:any('panoIn'),xIn:any('xIn')}; }
+  }
+  if(!t) return {tum:true,trIn:()=>true,poleIn:()=>true,armIn:()=>true,segIn:()=>true,panoIn:()=>true,xIn:()=>true};
+  const nd=agdugumleri(t.wm), keys=new Set(nd.map(n=>n.k));
+  const yakin=(wm,r)=>nd.some(n=>Math.hypot(n.p[0]-wm[0],n.p[1]-wm[1])<r);
+  return {tum:false,t,
+    trIn:r=>r===t,
+    poleIn:d=>d.orig?yakin(d.wm,6):d.trafo===t.key,
+    armIn:a=>yakin(a.wm,6),
+    segIn:c=>keys.has(kf(c[0],c[1])),
+    panoIn:p=>Math.hypot(p[0]-t.wm[0],p[1]-t.wm[1])<25,
+    xIn:x=>yakin(x,8)};
+}
+function tm27(ll){ // enlem,boylam (derece) -> [X doğu, Y kuzey]  ITRF96 / TM 27 (GRS80, 3 derece dilim, k0=1, FE=500000)
+  const a=6378137.0, f=1/298.257222101, e2=f*(2-f), ep2=e2/(1-e2);
+  const ph=ll[0]*Math.PI/180, la=(ll[1]-27)*Math.PI/180;
+  const N=a/Math.sqrt(1-e2*Math.sin(ph)**2), T=Math.tan(ph)**2, C=ep2*Math.cos(ph)**2, A=la*Math.cos(ph);
+  const M=a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*ph-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*ph)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*ph)-(35*e2**3/3072)*Math.sin(6*ph));
+  const X=500000+N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120);
+  const Y=M+N*Math.tan(ph)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720);
+  return [X,Y];
+}
+function dxfUret(t,cs){
+  if(cs===undefined) cs='tm27';
+  const TMK=cs==='tm27';
+  const k0=TMK?Math.cos((wm2ll(TR.length?TR[0].wm:[0,0])[0])*Math.PI/180):1;
+  const Q=(wm,dx,dy)=>{ dx=dx||0; dy=dy||0; if(!TMK) return [wm[0]+dx,wm[1]+dy]; const p=tm27(wm2ll(wm)); return [p[0]+dx*k0,p[1]+dy*k0]; };
+  const KP=kapsam(t);
+  const OL=3*k0, out=[]; const e=(...k)=>{ for(const x of k) out.push(String(x)); };
+  const f=n=>Number(n).toFixed(4);
+  // bloklar
+  const B={};
+  B.TRAFO=[['L',-5,-5,5,-5],['L',5,-5,5,5],['L',5,5,-5,5],['L',-5,5,-5,-5],['L',-5,-5,5,5],['L',-5,5,5,-5],['L',-5,5,0,10],['L',0,10,5,5]];
+  B.PANO=[['L',-1.5,-1,1.5,-1],['L',1.5,-1,1.5,1],['L',1.5,1,-1.5,1],['L',-1.5,1,-1.5,-1],['L',-1.5,-1,1.5,1]];
+  for(let y=-1;y<=1+1e-9;y+=0.2){ B.PANO.push(['L',-1.5+3*(y+1)/2,y,1.5,y]); }
+  B.AG_DIREK=[['C',0,0,0.75]];
+  B.LED_DIREK=[['C',0,0,0.75],['C',0,0,0.05],['L',0.75,0,1.5,0]];
+  B.ARMATUR=[['C',0,0,0.5],['L',-0.5,-0.5,0.5,0.5],['L',-0.5,0.5,0.5,-0.5]];
+  for(let y=-0.5;y<=0.5+1e-9;y+=0.05){ const dx=Math.sqrt(Math.max(0,0.25-y*y)), a=Math.abs(y); if(dx>a){ B.ARMATUR.push(['L',a,y,dx,y]); B.ARMATUR.push(['L',-dx,y,-a,y]); } }
+  const KAT=[['TRAFO',1],['PANO',6],['AG_DIREK',1],['ARMATUR',3],['AG_HAT',5],['TRAFO_ISIM',1],['YENI_TRAFO',1],['YENI_TRAFO_ISIM',1],['YENI_LED_DIREK',2],['YENI_ARMATUR',3],['YENI_AG_HAT',5],['SILINEN',7],['DIREK_NO',7],['YENI_TESIS_DIREK',4],['YENI_TESIS_ARMATUR',4]];
+  e(0,'SECTION',2,'HEADER',0,'ENDSEC');
+  e(0,'SECTION',2,'TABLES',0,'TABLE',2,'LAYER',70,KAT.length+1);
+  e(0,'LAYER',2,'0',70,0,62,7,6,'CONTINUOUS');
+  for(const [ad,r] of KAT) e(0,'LAYER',2,ad,70,0,62,r,6,'CONTINUOUS');
+  e(0,'ENDTAB',0,'ENDSEC');
+  e(0,'SECTION',2,'BLOCKS');
+  for(const ad in B){
+    e(0,'BLOCK',8,'0',2,ad,70,0,10,0,20,0,3,ad);
+    for(const v of B[ad]){
+      if(v[0]==='L') e(0,'LINE',8,'0',62,0,10,f(v[1]),20,f(v[2]),11,f(v[3]),21,f(v[4]));
+      else e(0,'CIRCLE',8,'0',62,0,10,f(v[1]),20,f(v[2]),40,f(v[3]));
+    }
+    e(0,'ENDBLK',8,'0');
+  }
+  e(0,'ENDSEC');
+  e(0,'SECTION',2,'ENTITIES');
+  const ins=(kat,blok,renk,wm0,dx)=>{ const wm=Q(wm0,dx||0,0); e(0,'INSERT',8,kat,2,blok,10,f(wm[0]),20,f(wm[1]),41,OL,42,OL,43,OL,62,renk); };
+  const line=(kat,renk,a0,b0)=>{ const a=Q(a0), b=Q(b0); e(0,'LINE',8,kat,62,renk,10,f(a[0]),20,f(a[1]),11,f(b[0]),21,f(b[1])); };
+  for(const t of TR){ if(!KP.trIn(t)) continue; const y=!t.orig; ins(y?'YENI_TRAFO':'TRAFO','TRAFO',1,t.wm); { const q=Q(t.wm,-4,12); e(0,'TEXT',8,y?'YENI_TRAFO_ISIM':'TRAFO_ISIM',62,1,10,f(q[0]),20,f(q[1]),40,3*k0,1,t.name); } }
+  for(const p of VERI.pano.n){ if(KP.panoIn(p)) ins('PANO','PANO',6,p); }
+  for(const d of DR){
+    if(!KP.poleIn(d)) continue;
+    if(d.mev){ const nn=poleN(d); ins('YENI_TESIS_DIREK','AG_DIREK',4,d.wm); for(let i=0;i<nn;i++){ const ox=nn===1?0:(i-(nn-1)/2)*3.2; ins('YENI_TESIS_ARMATUR','ARMATUR',4,d.wm,ox); } continue; }
+    if(d.orig) ins('AG_DIREK','AG_DIREK',1,d.wm);
+    else ins('YENI_LED_DIREK','LED_DIREK',2,d.wm);
+    const n=poleN(d), c0=d.orig?poleC0(d.wm):0;
+    for(let i=0;i<n;i++){
+      const ox=n===1?0:(i-(n-1)/2)*3.2;
+      ins(i<c0?'ARMATUR':'YENI_ARMATUR','ARMATUR',3,d.wm,ox);
+    }
+  }
+  for(const a of ARMR){
+    if(DR.some(d=>(d.orig||d.mev) && Math.hypot(a.wm[0]-d.wm[0],a.wm[1]-d.wm[1])<5)) continue;
+    if(!KP.armIn(a)) continue;
+    const na=poleN(a.rec);
+    for(let i=0;i<na;i++){ const ox=na===1?0:(i-(na-1)/2)*3.2; ins(i<1?'ARMATUR':'YENI_ARMATUR','ARMATUR',3,a.wm,ox); }
+  }
+  for(const c of VERI.aghat.c){ if(removed.has('L:'+c.map(v=>v.toFixed(2)).join(','))) continue; if(KP.segIn(c)) line('AG_HAT',5,[c[0],c[1]],[c[2],c[3]]); }
+  for(const h of EXH){ if(KP.segIn(h)) line('YENI_AG_HAT',5,[h[0],h[1]],[h[2],h[3]]); }
+  for(const d of DR){ if(!d.orig&&d.baglan&&KP.poleIn(d)) line('YENI_AG_HAT',5,d.wm,d.baglan); }
+  for(const x of XLIST){ if(!KP.xIn(x)) continue; { const A=Q(x,-2,-2),B=Q(x,2,2),C=Q(x,-2,2),D=Q(x,2,-2); e(0,'LINE',8,'SILINEN',62,7,10,f(A[0]),20,f(A[1]),11,f(B[0]),21,f(B[1])); e(0,'LINE',8,'SILINEN',62,7,10,f(C[0]),20,f(C[1]),11,f(D[0]),21,f(D[1])); } }
+  const NOH=direkNoHarita();
+  for(const d of DR){ if(!KP.poleIn(d)) continue; const no=NOH.get(d.key); if(no){ const q=Q(d.wm,2.5,2.5); e(0,'TEXT',8,'DIREK_NO',62,7,10,f(q[0]),20,f(q[1]),40,2.5*k0,1,String(no)); } }
+  for(const a of ARMR){ if(poleOf(a.wm)||!KP.armIn(a)) continue; const no=NOH.get(a.key); if(no){ const q=Q(a.wm,2.5,2.5); e(0,'TEXT',8,'DIREK_NO',62,7,10,f(q[0]),20,f(q[1]),40,2.5*k0,1,String(no)); } }
+  e(0,'ENDSEC',0,'EOF');
+  return out.join('\n')+'\n';
+}
+// ---- Tablo (CSV / Excel) ----
+function direkNoHarita(){
+  const M=new Map();
+  const nodes=TR.map(t=>agdugumleri(t.wm));
+  const dep=(ni,wm)=>{ let bd=Infinity; for(const n of nodes[ni]){ if(Math.hypot(wm[0]-n.p[0],wm[1]-n.p[1])<6 && n.d<bd) bd=n.d; } return bd; };
+  const owner=(wm)=>{ for(let i=0;i<TR.length;i++){ if(dep(i,wm)<Infinity) return i; } return -1; };
+  const gr=[...TR.keys()].concat([-1]);
+  for(const gi of gr){
+    const t=gi>=0?TR[gi]:null; let no=1;
+    const mev=DR.filter(d=>d.orig&&owner(d.wm)===gi).map(d=>({d,k:dep(gi<0?0:gi,d.wm)})).sort((a,b)=>a.k-b.k).map(x=>x.d);
+    const yen=DR.filter(d=>!d.orig&&(t?d.trafo===t.key:!TR.some(x=>x.key===d.trafo)));
+    for(const d of mev.concat(yen)) M.set(d.key,no++);
+    for(const a of ARMR){ if(poleOf(a.wm)||owner(a.wm)!==gi) continue; M.set(a.key,no++); }
+  }
+  return M;
+}
+function tabloUret(kt){
+  const bas=['Trafo','Tür','No','Durum','Armatür','Armatür adedi','Enlem','Boylam','Direk tipi','Direk boyu (m)','Konsol genişliği (m)','Konsol açısı','Konsol tipi','Armatür gücü (W)','Yol genişliği (m)','Direkler arası mesafe (m)'];
+  const rows=[bas];
+  const ll=wm=>{ const q=wm2ll(wm); return [q[0].toFixed(7),q[1].toFixed(7)]; };
+  const nodes=TR.map(t=>agdugumleri(t.wm));
+  const dep=(ni,wm)=>{ let bd=Infinity; for(const n of nodes[ni]){ if(Math.hypot(wm[0]-n.p[0],wm[1]-n.p[1])<6 && n.d<bd) bd=n.d; } return bd; };
+  const owner=(wm)=>{ for(let i=0;i<TR.length;i++){ if(dep(i,wm)<Infinity) return i; } return -1; };
+  const coord=(key)=>{ const c=key.slice(2).split(',').map(Number); return (c.length>=2&&!isNaN(c[0]))?[c[0],c[1]]:null; };
+  const bos=['','','','','','','','','','','','',''];
+  const grup=(gi)=>{
+    const t=gi>=0?TR[gi]:null;
+    const ad=t?t.name:'Trafoya bağlı olmayanlar';
+    const baslik=t?[ad,'Trafo','',t.orig?'Mevcut':'Yeni','','' ].concat(ll(t.wm),['','','','','','','','']):[ad,'Trafo','','','',''].concat(['','','','','','','','','','']);
+    rows.push(baslik);
+    // direkler: mevcut (hat agindaki sira), sonra yeni
+    const mev=DR.filter(d=>d.orig&&owner(d.wm)===gi).map(d=>({d,k:dep(gi<0?0:gi,d.wm)})).sort((a,b)=>a.k-b.k).map(x=>x.d);
+    const yen=DR.filter(d=>!d.orig&&(t?d.trafo===t.key:!TR.some(x=>x.key===d.trafo)));
+    let no=1;
+    for(const d of mev.concat(yen)){
+      const v=INFO[d.key]||{}, n=poleN(d);
+      rows.push([ad,'Direk',(PROJ[d.key]&&PROJ[d.key].ad)||no++,(v.durum||(d.mev?'Yeni tesis':(d.orig?'Yapıldı':'Sahada eklendi'))),n>0?'Var':'Yok',n].concat(ll(d.wm),[v.tip||'',v.boy||'',v.kgen||'',v.kaci||'',v.ktip||'',v.guc||'',v.yol||'','']));
+    }
+    for(const a of ARMR){
+      if(poleOf(a.wm)||owner(a.wm)!==gi) continue;
+      const v=INFO[a.key]||{}, n=poleN(a.rec);
+      rows.push([ad,'Armatür (direksiz)',no++,'Mevcut',n>0?'Var':'Yok',n].concat(ll(a.wm),[v.tip||'',v.boy||'',v.kgen||'',v.kaci||'',v.ktip||'',v.guc||'',v.yol||'','']));
+    }
+    for(const key in INFO){
+      if(key[0]!=='H') continue;
+      const rest=key.slice(2); let wm=null, o=-1;
+      if(rest.startsWith('D:')){ const d=DR.find(x=>x.key===rest); if(d){ wm=d.wm; o=t?(d.trafo===t.key?gi:-2):(TR.some(x=>x.key===d.trafo)?-2:-1); } }
+      else { wm=coord('H:'+rest); o=wm?owner(wm):-2; }
+      if(!wm||o!==gi) continue;
+      rows.push([ad,'Hat','','','','' ].concat(ll(wm),['','','','','','','',INFO[key].mes||'']));
+    }
+    for(const key of removed){
+      if(key[0]!=='D') continue;
+      const wm=coord(key); if(!wm||owner(wm)!==gi) continue;
+      rows.push([ad,'Silinen direk','','Silinen','',''].concat(ll(wm),['','','','','','','','']));
+    }
+    for(const key of removed){
+      if(key[0]!=='A') continue;
+      const wm=coord(key); if(!wm||owner(wm)!==gi) continue;
+      let dsil=false; for(const k2 of removed){ if(k2[0]==='D'){ const c=coord(k2); if(c&&Math.hypot(c[0]-wm[0],c[1]-wm[1])<5){ dsil=true; break; } } }
+      if(dsil) continue;
+      rows.push([ad,'Silinen armatür','','Silinen','',''].concat(ll(wm),['','','','','','','','']));
+    }
+  };
+  const ktL=kt?(Array.isArray(kt)?kt:[kt]):null;
+  for(let i=0;i<TR.length;i++){ if(!ktL||ktL.includes(TR[i])) grup(i); }
+  const sahipsiz=!kt&&(DR.some(d=>d.orig&&owner(d.wm)===-1)||DR.some(d=>!d.orig&&!TR.some(x=>x.key===d.trafo)));
+  if(sahipsiz) grup(-1);
+  return rows;
+}
+function dosyaIndir(icerik,ad,tip){
+  const url=URL.createObjectURL(new Blob([icerik],{type:tip}));
+  const a=document.createElement('a'); a.href=url; a.download=ad; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+function damga(){ const t=new Date(), z=n=>String(n).padStart(2,'0'); return t.getFullYear()+z(t.getMonth()+1)+z(t.getDate())+'_'+z(t.getHours())+z(t.getMinutes()); }
+function csvMetin(rows){ return '﻿'+rows.map(r=>r.map(c=>{ c=String(c); return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c; }).join(';')).join('\r\n'); }
+function xlsMetin(rows){
+  const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return '<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>'+
+   '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Saha"><Table>'+
+   rows.map(r=>'<Row>'+r.map(c=>'<Cell><Data ss:Type="String">'+esc(c)+'</Data></Cell>').join('')+'</Row>').join('')+
+   '</Table></Worksheet></Workbook>';
+}
+// ---- ZIP (sikistirmasiz) ----
+const CRCT=(function(){ const t=[]; for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u){ let c=0xFFFFFFFF; for(let i=0;i<u.length;i++) c=CRCT[(c^u[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipYap(files){
+  const enc=new TextEncoder(), parts=[], cd=[]; let off=0;
+  const d=new Date(), dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(), tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  const w16=(v,x)=>v.push(x&255,(x>>8)&255), w32=(v,x)=>v.push(x&255,(x>>>8)&255,(x>>>16)&255,(x>>>24)&255);
+  for(const f of files){
+    const nm=enc.encode(f.ad), data=typeof f.data==='string'?enc.encode(f.data):f.data, crc=crc32(data);
+    const h=[]; w32(h,0x04034b50); w16(h,20); w16(h,0x0800); w16(h,0); w16(h,tm); w16(h,dt); w32(h,crc); w32(h,data.length); w32(h,data.length); w16(h,nm.length); w16(h,0);
+    parts.push(new Uint8Array(h),nm,data);
+    const c=[]; w32(c,0x02014b50); w16(c,20); w16(c,20); w16(c,0x0800); w16(c,0); w16(c,tm); w16(c,dt); w32(c,crc); w32(c,data.length); w32(c,data.length); w16(c,nm.length); w16(c,0); w16(c,0); w16(c,0); w16(c,0); w32(c,0); w32(c,off);
+    cd.push(new Uint8Array(c),nm);
+    off+=h.length+nm.length+data.length;
+  }
+  let cdLen=0; for(const x of cd) cdLen+=x.length;
+  const e=[]; w32(e,0x06054b50); w16(e,0); w16(e,0); w16(e,files.length); w16(e,files.length); w32(e,cdLen); w32(e,off); w16(e,0);
+  return new Blob([...parts,...cd,new Uint8Array(e)],{type:'application/zip'});
+}
+function guvenliAd(t){ return String(t).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_').slice(0,60); }
+function pdfCikar(bounds){
+  donKapat();
+  formEl.innerHTML='<h3>PDF ayarları</h3><div style="display:flex;flex-direction:column;gap:6px">'+
+    '<div style="font-weight:600">Kâğıt</div>'+
+    '<label style="font-weight:400"><input type="radio" name="p_kg" value="A3" checked style="width:auto"> A3 (420×297 mm)</label>'+
+    '<label style="font-weight:400"><input type="radio" name="p_kg" value="A4" style="width:auto"> A4 (297×210 mm)</label>'+
+    '<div style="margin-top:6px;font-weight:600">Sembol boyutu</div>'+
+    '<label style="font-weight:400"><input type="radio" name="p_sm" value="1" style="width:auto"> Normal</label>'+
+    '<label style="font-weight:400"><input type="radio" name="p_sm" value="0.75" checked style="width:auto"> Küçük (direkler arası daha açık)</label>'+
+    '<label style="font-weight:400"><input type="radio" name="p_sm" value="0.55" style="width:auto"> Çok küçük</label>'+
+    '<div style="font-size:12px;color:#555">Seçtiğiniz alan kâğıda sığdırılır; yön (yatay/dikey) alanın şekline göre otomatik seçilir. Altlık: uydu.</div></div>'+
+    '<div class="bt"><button id="p_iptal">Vazgeç</button><button id="p_tamam">PDF hazırla</button></div>';
+  formEl.style.display='block';
+  document.getElementById('p_iptal').onclick=formKapat;
+  document.getElementById('p_tamam').onclick=()=>{
+    const kg=document.querySelector('input[name=p_kg]:checked').value, sm=parseFloat(document.querySelector('input[name=p_sm]:checked').value);
+    formKapat(); pdfUret(bounds,kg,sm);
+  };
+}
+function pdfUret(bounds,kg,sm){
+  const mm=kg==='A3'?[420,297]:[297,210], MAR=6;
+  const lo=ll2wm(bounds.getSouth(),bounds.getWest()), hi=ll2wm(bounds.getNorth(),bounds.getEast());
+  const yatay=Math.abs(hi[0]-lo[0])>=Math.abs(hi[1]-lo[1]);
+  const pw=yatay?mm[0]:mm[1], ph=yatay?mm[1]:mm[0], px=m=>Math.floor(m*96/25.4);
+  const W=px(pw-2*MAR)-2, H=px(ph-2*MAR)-2;
+  const el=map.getContainer();
+  const st=document.createElement('style'); st.id='pgst';
+  st.textContent='@page{size:'+kg+' '+(yatay?'landscape':'portrait')+';margin:'+MAR+'mm} @media print{html,body{margin:0}#map .leaflet-marker-icon svg{transform:scale('+sm+');transform-origin:center}#map .leaflet-marker-icon.tr-ic svg{transform-origin:3px 50%}}';
+  document.head.appendChild(st);
+  const oncekiOsm=map.hasLayer(osm), oncekiEsri=map.hasLayer(esri);
+  const hd=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{tileSize:128,zoomOffset:1,maxNativeZoom:16,maxZoom:23,attribution:'Uydu: Esri'});
+  el.style.position='absolute'; el.style.left='0'; el.style.top='0'; el.style.width=W+'px'; el.style.height=H+'px';
+  map.options.zoomSnap=0; map.invalidateSize(false);
+  map.fitBounds(bounds.pad(0.04),{animate:false,padding:[0,0]});
+  const c=map.getCenter(), mpp=156543.03392*Math.cos(c.lat*Math.PI/180)/Math.pow(2,map.getZoom());
+  const olcek=Math.round(mpp*96/0.0254/10)*10;
+  document.getElementById('baslik').textContent=PROJE+' — '+new Date().toLocaleDateString('tr-TR')+' — '+kg+' — yaklaşık 1:'+olcek;
+  hd.addTo(map); if(oncekiOsm) map.removeLayer(osm); if(oncekiEsri) map.removeLayer(esri);
+  let basladi=false; const yazdir=()=>{ if(basladi) return; basladi=true; setStatus('Yazdırma penceresinde hedef olarak "PDF olarak kaydet"i seçin.'); setTimeout(()=>window.print(),700); };
+  hd.once('load',yazdir); setTimeout(yazdir,25000);
+  window.onafterprint=()=>{
+    el.style.position=''; el.style.left=''; el.style.top=''; el.style.width=''; el.style.height='';
+    map.removeLayer(hd); if(oncekiOsm) osm.addTo(map); else esri.addTo(map);
+    const s2=document.getElementById('pgst'); if(s2) s2.remove();
+    map.options.zoomSnap=1; map.invalidateSize(false); window.onafterprint=null; setStatus('');
+  };
+  setStatus('PDF için harita yükleniyor ('+kg+', yaklaşık 1:'+olcek+')…');
+}
+function kapsamSinir(t){
+  const KP=kapsam(t), pts=[];
+  for(const r of TR) if(KP.trIn(r)) pts.push(r.wm);
+  for(const d of DR) if(KP.poleIn(d)) pts.push(d.wm);
+  for(const a of ARMR) if(KP.armIn(a)) pts.push(a.wm);
+  if(!pts.length) return null;
+  return L.latLngBounds(pts.map(wm2ll));
+}
+
+// ---- trafo gizle / goster ----
+function kapsamlar(){ return TR.map(t=>({t,KP:kapsam(t)})); }
+function sahipler(test){ // test(KP)-> true ise o trafoya ait
+  return KPC.filter(x=>test(x.KP)).map(x=>x.t);
+}
+function gizliMi(sah){ if(!sah.length) return false; return sah.every(t=>HID.has(t.key)); }
+function poleGizli(d){ if(!HID.size) return false; const k=KPC||(KPC=kapsamlar()); return gizliMi(sahipler(KP=>KP.poleIn(d))); }
+function segGizli(c){ if(!HID.size) return false; const k=KPC||(KPC=kapsamlar()); return gizliMi(sahipler(KP=>KP.segIn(c))); }
+function gorunumUygula(){
+  KPC=kapsamlar();
+  const goster=(grup,m,g)=>{ if(g){ if(grup.hasLayer(m)) grup.removeLayer(m); } else { if(!grup.hasLayer(m)) grup.addLayer(m); } };
+  for(const t of TR) goster(G.trafo,t.m,HID.has(t.key));
+  for(const d of DR){ const g=gizliMi(sahipler(KP=>KP.poleIn(d))); goster(G.agdirek,d.m,g); const im=ISARET[d.key]; if(im) goster(G_ISARET,im,g); }
+  for(const a of ARMR) goster(G.armatur,a.m,gizliMi(sahipler(KP=>KP.armIn(a))));
+  for(const p of PANOREF) goster(G.pano,p.m,gizliMi(sahipler(KP=>KP.panoIn(p.wm))));
+  for(const key in HATREF){ const c=key.slice(2).split(',').map(Number); if(removed.has(key)) continue; goster(G.aghat,HATREF[key],gizliMi(sahipler(KP=>KP.segIn(c)))); }
+  ehCiz(); drawLines();
+  KPC=null;
+}
+document.getElementById('b_trgizle').addEventListener('click',()=>{
+  if(!TR.length){ setStatus('Gizlenecek trafo yok.'); return; }
+  const norm=t=>String(t).toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/i̇/g,'i');
+  formEl.innerHTML='<h3>Trafo gizle / göster</h3>'+
+    '<input id="tg_ara" type="search" placeholder="Trafo adı veya kodu ara…" style="width:100%;box-sizing:border-box;margin-bottom:6px">'+
+    '<div style="font-size:12px;color:#555;margin-bottom:2px">İşaretli olanlar görünür. İşareti kaldırınca o trafo ve bağlı her şey gizlenir.</div>'+
+    '<div id="tg_say" style="font-size:12px;color:#555;margin-bottom:4px"></div>'+
+    '<div id="tg_liste">'+TR.map((t,i)=>'<label class="tgr" data-ad="'+norm(t.name).replace(/"/g,'')+'" style="font-weight:400;display:block"><input type="checkbox" class="tg" data-i="'+i+'" style="width:auto"'+(HID.has(t.key)?'':' checked')+'> '+t.name+'</label>').join('')+'</div>'+
+    '<div class="bt" style="flex-wrap:wrap;gap:4px"><button id="tg_gizle">Süzülenleri gizle</button><button id="tg_goster">Süzülenleri göster</button><button id="tg_sadece">Sadece süzülenleri göster</button><button id="tg_hepsi">Hepsini göster</button><button id="tg_tamam">Kapat</button></div>';
+  formEl.style.display='block'; formEl.style.left='10px'; formEl.style.top='120px'; formEl.style.transform='none'; formEl.style.maxHeight='70vh'; formEl.style.overflow='auto';
+  const satirlar=[...formEl.querySelectorAll('.tgr')];
+  const gorunen=()=>satirlar.filter(r=>r.style.display!=='none');
+  const say=()=>{ document.getElementById('tg_say').textContent=gorunen().length+' / '+TR.length+' trafo listeleniyor'; };
+  const uygula=()=>{ HID.clear(); formEl.querySelectorAll('.tg').forEach(c=>{ if(!c.checked) HID.add(TR[+c.dataset.i].key); }); gorunumUygula(); };
+  const sepet=(r)=>r.querySelector('.tg');
+  document.getElementById('tg_ara').addEventListener('input',e=>{ const q=norm(e.target.value.trim()); satirlar.forEach(r=>{ r.style.display=(!q||r.dataset.ad.includes(q))?'block':'none'; }); say(); });
+  formEl.querySelectorAll('.tg').forEach(c=>c.addEventListener('change',uygula));
+  document.getElementById('tg_gizle').onclick=()=>{ gorunen().forEach(r=>sepet(r).checked=false); uygula(); };
+  document.getElementById('tg_goster').onclick=()=>{ gorunen().forEach(r=>sepet(r).checked=true); uygula(); };
+  document.getElementById('tg_sadece').onclick=()=>{ const g=new Set(gorunen()); satirlar.forEach(r=>{ sepet(r).checked=g.has(r); }); uygula(); };
+  document.getElementById('tg_hepsi').onclick=()=>{ satirlar.forEach(r=>sepet(r).checked=true); uygula(); };
+  document.getElementById('tg_tamam').onclick=formKapat;
+  say();
+});
+let EXPSEC=null;
+function exportCalistir(t,sec){
+  if(Array.isArray(t)){ if(!t.length) t=null; else if(t.length===1) t=t[0]; }
+  const ad0=!t?'tum_proje':(Array.isArray(t)?guvenliAd(t[0].name)+'_ve_'+(t.length-1)+'_trafo':guvenliAd(t.name));
+  const baz=PROJE+'_'+ad0+'_'+damga();
+  const files=[];
+  if(sec.dxf) files.push({ad:baz+(sec.cs==='wm'?'':'_TM27')+'.dxf',data:dxfUret(t,sec.cs==='wm'?'wm':'tm27')});
+  if(sec.csv||sec.xls){ const rows=tabloUret(t); if(sec.csv) files.push({ad:baz+'_tablo.csv',data:csvMetin(rows)}); if(sec.xls) files.push({ad:baz+'_tablo.xls',data:xlsMetin(rows)}); }
+  const nr=notSatirlari(t); if(nr.length>1) files.push({ad:baz+'_notlar.csv',data:csvMetin(nr)});
+  files.push({ad:baz+'_yedek.json',data:JSON.stringify(veriObj())});
+  dosyaIndir(zipYap(files),baz+'.zip','application/zip');
+  setStatus('İndirildi: '+baz+'.zip ('+files.length+' dosya)');
+  if(sec.pdf){ const b=kapsamSinir(t); if(b) setTimeout(()=>pdfCikar(b),1200); else setStatus('PDF için gösterilecek nesne yok.'); }
+}
+function trafoSecDialog(sec){
+  if(!TR.length){ setStatus('Trafo yok.'); return; }
+  const norm=t=>String(t).toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/i̇/g,'i');
+  formEl.innerHTML='<h3>Dışa aktarılacak trafoları seçin</h3>'+
+    '<input id="ts_ara" type="search" placeholder="Trafo adı veya kodu ara…" style="width:100%;box-sizing:border-box;margin-bottom:6px">'+
+    '<div id="ts_say" style="font-size:12px;color:#555;margin-bottom:4px"></div>'+
+    '<div id="ts_liste">'+TR.map((t,i)=>'<label class="tsr" data-ad="'+norm(t.name).replace(/"/g,'')+'" style="font-weight:400;display:block"><input type="checkbox" class="ts" data-i="'+i+'" style="width:auto"> '+t.name+'</label>').join('')+'</div>'+
+    '<div class="bt" style="flex-wrap:wrap;gap:4px"><button id="ts_hepsi">Süzülenleri seç</button><button id="ts_hic">Seçimi temizle</button><button id="ts_iptal">Vazgeç</button><button id="ts_tamam">Dışa aktar</button></div>';
+  formEl.style.display='block'; formEl.style.left='10px'; formEl.style.top='120px'; formEl.style.transform='none'; formEl.style.maxHeight='70vh'; formEl.style.overflow='auto';
+  const satirlar=[...formEl.querySelectorAll('.tsr')];
+  const gorunen=()=>satirlar.filter(r=>r.style.display!=='none');
+  const secili=()=>[...formEl.querySelectorAll('.ts')].filter(c=>c.checked).map(c=>TR[+c.dataset.i]);
+  const say=()=>{ document.getElementById('ts_say').textContent=gorunen().length+' / '+TR.length+' listeleniyor, '+secili().length+' seçili'; };
+  document.getElementById('ts_ara').addEventListener('input',e=>{ const q=norm(e.target.value.trim()); satirlar.forEach(r=>{ r.style.display=(!q||r.dataset.ad.includes(q))?'block':'none'; }); say(); });
+  formEl.querySelectorAll('.ts').forEach(c=>c.addEventListener('change',say));
+  document.getElementById('ts_hepsi').onclick=()=>{ gorunen().forEach(r=>r.querySelector('.ts').checked=true); say(); };
+  document.getElementById('ts_hic').onclick=()=>{ satirlar.forEach(r=>r.querySelector('.ts').checked=false); say(); };
+  document.getElementById('ts_iptal').onclick=formKapat;
+  document.getElementById('ts_tamam').onclick=()=>{ const l=secili(); if(!l.length){ setStatus('Hiç trafo seçilmedi.'); return; } formKapat(); exportCalistir(l,sec); };
+  say();
+}
+document.getElementById('b_export').addEventListener('click',()=>{
+  formEl.innerHTML='<h3>Dışa aktar</h3>'+
+    '<div style="display:flex;flex-direction:column;gap:5px">'+
+    '<label style="font-weight:400"><input type="checkbox" id="x_pdf" style="width:auto"> PDF</label>'+
+    '<label style="font-weight:400"><input type="checkbox" id="x_dxf" style="width:auto"> DXF (AutoCAD)</label>'+
+    '<label style="font-weight:400"><input type="checkbox" id="x_csv" style="width:auto"> CSV (CCF tablo)</label>'+
+    '<label style="font-weight:400"><input type="checkbox" id="x_xls" style="width:auto"> Excel</label>'+
+    '<div style="margin-top:6px;font-weight:600">DXF koordinat sistemi</div>'+
+    '<label style="font-weight:400"><input type="radio" name="x_cs" value="tm27" checked style="width:auto"> TM 27 (altlıkla uyumlu, ITRF96)</label>'+
+    '<label style="font-weight:400"><input type="radio" name="x_cs" value="wm" style="width:auto"> Web Mercator (haritadaki gibi)</label>'+
+    '<button id="x_hepsi">Hepsi</button>'+
+    '<div style="margin-top:6px;font-weight:600">Kapsam</div>'+
+    '<label style="font-weight:400"><input type="radio" name="x_kap" value="trafo" checked style="width:auto"> Trafo bazlı (listeden bir veya birkaç trafo seçeceksiniz)</label>'+
+    '<label style="font-weight:400"><input type="radio" name="x_kap" value="tum" style="width:auto"> Tüm proje</label>'+
+    '<label style="font-weight:400"><input type="radio" name="x_kap" value="alan" style="width:auto"> Alan seçerek (yalnızca PDF; kutuyu haritada siz çizersiniz)</label>'+
+    '<div style="font-size:12px;color:#555">Dosyalar tek ZIP olarak iner, geri yükleme (yedek) dosyası her zaman içindedir.</div></div>'+
+    '<div class="bt"><button id="x_iptal">Vazgeç</button><button id="x_tamam">Dışa aktar</button></div>';
+  formEl.style.display='block';
+  const ids=['x_pdf','x_dxf','x_csv','x_xls'];
+  document.getElementById('x_hepsi').onclick=()=>{ ids.forEach(i=>document.getElementById(i).checked=true); };
+  document.getElementById('x_iptal').onclick=formKapat;
+  document.getElementById('x_tamam').onclick=()=>{
+    const sec={pdf:x_pdf.checked,dxf:x_dxf.checked,csv:x_csv.checked,xls:x_xls.checked,cs:document.querySelector('input[name=x_cs]:checked').value};
+    const kap=document.querySelector('input[name=x_kap]:checked').value;
+    formKapat();
+    if(kap==='alan'){ mode=null; setMode('pdfalan'); }
+    else if(kap==='tum'){ exportCalistir(null,sec); }
+    else { EXPSEC=sec; mode=null; trafoSecDialog(sec); }
+  };
+});
+// ---- yedekten yukle ----
+document.getElementById('b_yedek').addEventListener('click',()=>document.getElementById('f_yedek').click());
+document.getElementById('f_yedek').addEventListener('change',ev=>{
+  const f=ev.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    let o=null; try{ o=JSON.parse(r.result); }catch(_){}
+    if(!o||typeof o!=='object'||!o.extras||!o.info){ alert('Bu dosya geçerli bir yedek dosyası değil.'); return; }
+    if(!confirm('Yedek yüklenecek ve şu anki çalışma yedekteki haliyle değişecek. Emin misiniz?')) return;
+    try{ localStorage.setItem(STORE,JSON.stringify(o)); location.reload(); }catch(_){ alert('Yedek yüklenemedi.'); }
+  };
+  r.readAsText(f); ev.target.value='';
+});
+
+document.getElementById('b_proje').addEventListener('click',()=>{ if(confirm('Proje seçim ekranına dönülsün mü? (Kaydedilen bilgiler silinmez.)')) location.href=location.pathname; });
+document.getElementById('b_son').addEventListener('click',async()=>{
+  try{
+    setStatus('Son durum dosyası hazırlanıyor…');
+    const r=await fetch(location.href.split('#')[0].split('?')[0]); let h=await r.text();
+    if(h.indexOf('function basla(')<0){ setStatus('Sayfa kaynağı okunamadı.'); return; }
+    persist();
+    const a={kod:PROJE,ad:PROJE_AD,veri:VERI,state:JSON.stringify(veriObj()),seed:String(Date.now())};
+    const js='<script>window.__AUTO='+JSON.stringify(a).replace(/</g,'\\u003c')+';</'+'script>';
+    h=h.replace('<body>',()=>'<body>'+js);
+    const baz=PROJE+'_son_durum_'+damga();
+    const files=[{ad:baz+'.html',data:h},{ad:baz+'_yedek.json',data:JSON.stringify(veriObj())}];
+    try{ files.push({ad:baz+'.dxf',data:dxfUret(null)}); }catch(e){ setStatus('DXF üretilemedi: '+e.message); }
+    const nr=notSatirlari(null); if(nr.length>1) files.push({ad:baz+'_notlar.csv',data:csvMetin(nr)});
+    dosyaIndir(zipYap(files),baz+'.zip','application/zip');
+    setStatus('İndirildi: '+baz+'.zip ('+files.length+' dosya: HTML, yedek JSON, DXF'+(nr.length>1?', notlar':'')+')');
+  }catch(e){ setStatus('Hazırlanamadı: '+e.message+' (internet gerekir)'); }
+});
+setStatus(PROJE+' — '+PROJE_AD);
+}
+</script>
+<div id="baslat">
+<style>
+#baslat{position:fixed;inset:0;z-index:9000;background:#f3f4f6;overflow:auto;font:15px system-ui;padding:18px}
+#baslat h2{margin:0 0 4px} #baslat .kart{background:#fff;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:12px 14px;margin:10px 0;max-width:640px}
+#baslat button.pr{display:block;width:100%;text-align:left;font:15px system-ui;padding:10px;margin:6px 0;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer}
+#baslat .kk{font-size:12px;color:#555}
+</style>
+<h2>Tadilat denetimi</h2>
+<div class="kk">Bu sayfada hiçbir proje verisi yoktur. Tadilat proje dosyasını (.json) açarsınız, veri yalnızca bu cihazda kalır.</div>
+<div class="kart"><b>Proje dosyası aç</b><br><br><input type="file" id="bs_dosya" accept=".json,application/json" multiple></div>
+<div class="kart"><b>Bu cihazdaki projeler</b><div id="bs_liste" class="kk">Yükleniyor…</div></div>
+<div id="bs_mesaj" class="kk" style="color:#b91c1c"></div>
+</div>
+<script>
+(function(){
+  const DB='tadilat_sistemi', ST='projeler';
+  function ac(){ return new Promise((ok,hata)=>{ const r=indexedDB.open(DB,1); r.onupgradeneeded=()=>r.result.createObjectStore(ST,{keyPath:'kod'}); r.onsuccess=()=>ok(r.result); r.onerror=()=>hata(r.error); }); }
+  async function tumu(){ const db=await ac(); return new Promise((ok,hata)=>{ const q=db.transaction(ST).objectStore(ST).getAll(); q.onsuccess=()=>ok(q.result); q.onerror=()=>hata(q.error); }); }
+  async function yaz(p){ const db=await ac(); return new Promise((ok,hata)=>{ const t=db.transaction(ST,'readwrite'); t.objectStore(ST).put(p); t.oncomplete=()=>ok(); t.onerror=()=>hata(t.error); }); }
+  async function sil(kod){ const db=await ac(); return new Promise((ok,hata)=>{ const t=db.transaction(ST,'readwrite'); t.objectStore(ST).delete(kod); t.oncomplete=()=>ok(); t.onerror=()=>hata(t.error); }); }
+  const msg=t=>{ document.getElementById('bs_mesaj').textContent=t; };
+  function baslat(p){ document.getElementById('baslat').style.display='none'; basla(p.kod,p.ad||'',p.veri); }
+  function gecerli(o){ return o&&typeof o==='object'&&o.kod&&o.veri&&o.veri.trafobina&&o.veri.agdirek&&o.veri.aghat; }
+  async function liste(){
+    const kap=document.getElementById('bs_liste');
+    let l=[]; try{ l=await tumu(); }catch(e){ kap.textContent='Bu tarayıcı yerel depolamayı desteklemiyor veya engelli (gizli sekme olabilir). Proje dosyasını her seferinde açın.'; return; }
+    if(!l.length){ kap.textContent='Henüz proje yok. Yukarıdan proje dosyası açın.'; return; }
+    l.sort((a,b)=>(b.zaman||0)-(a.zaman||0)); kap.innerHTML='';
+    for(const p of l){
+      const b=document.createElement('button'); b.className='pr'; b.textContent=p.kod+' — '+(p.ad||''); b.onclick=()=>baslat(p); kap.appendChild(b);
+    }
+    const s=document.createElement('button'); s.className='pr'; s.style.color='#b91c1c'; s.textContent='Bu cihazdaki proje dosyalarını sil (kaydedilen bilgiler silinmez)';
+    s.onclick=async()=>{ if(confirm('Cihazdaki proje dosyaları silinsin mi? Haritadaki kayıtlı bilgiler kalır, projeyi tekrar açmak için dosya gerekir.')){ for(const p of l) await sil(p.kod); liste(); } };
+    kap.appendChild(s);
+  }
+  document.getElementById('bs_dosya').addEventListener('change',async ev=>{
+    const dosyalar=[...ev.target.files]; const acilanlar=[];
+    for(const f of dosyalar){
+      try{ const o=JSON.parse(await f.text()); if(!gecerli(o)){ msg(f.name+': geçerli bir proje dosyası değil.'); continue; } o.zaman=Date.now(); try{ await yaz(o); }catch(e){} acilanlar.push(o); }
+      catch(e){ msg(f.name+': dosya okunamadı.'); }
+    }
+    if(acilanlar.length===1) baslat(acilanlar[0]); else if(acilanlar.length>1){ msg(acilanlar.length+' proje cihaza eklendi. Aşağıdan seçin.'); liste(); }
+    ev.target.value='';
+  });
+  if(window.__AUTO){
+    const a=window.__AUTO;
+    try{ const st='td_son_'+String(a.kod).replace(/[^A-Za-z0-9]/g,'_'); if(localStorage.getItem(st+'_seed')!==a.seed){ localStorage.setItem(st,a.state); localStorage.setItem(st+'_seed',a.seed); } }catch(e){}
+    document.getElementById('baslat').style.display='none'; basla(a.kod,a.ad,a.veri);
+  } else liste();
+})();
+</script></body></html>

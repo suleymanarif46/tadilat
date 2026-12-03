@@ -405,7 +405,7 @@ function direkFormu(rec){
   formEl.innerHTML='<h3>'+(rec.arm?'Armatür bilgisi (direksiz)':'Direk bilgisi'+(rec.orig?'':(rec.mev?' (yeni tesis edilmiş)':' (yeni LED direk)')))+'</h3>'+
     secenek('f_tip','Direk tipi',['','Beton','Galvaniz'],v.tip||'')+
     sayi('f_boy','Direk boyu (m)',v.boy)+
-    sayi('f_kgen','Konsol genişliği (m)',v.kgen)+
+    sayi('f_kgen','Konsol uzunluğu (m)',v.kgen)+
     secenek('f_kaci','Konsol açısı',['','0 derece','15 derece'],v.kaci||'')+
     secenek('f_ktip','Konsol tipi',['','Bükme','Düz'],v.ktip||'')+
     sayi('f_arm','Direkteki armatür adedi (en fazla 8)',poleN(rec))+
@@ -483,10 +483,10 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&mode==='sec'&&form
 document.getElementById('b_toplu').addEventListener('click',()=>{
   if(!SEC.size){ setStatus('Önce Seç ile direkleri seçin.'); return; }
   const v=SON||{};
-  formEl.innerHTML='<h3>Toplu bilgi ('+SEC.size+' nokta)</h3><div style="font-size:12px;color:#555;margin-bottom:4px">Boş bırakılan alan değiştirilmez.</div>'+secenek('f_durum','Durum',['','Yapıldı','Yapılmadı','Sahada eklendi'],'')+
+  formEl.innerHTML='<h3>Toplu bilgi ('+SEC.size+' nokta)</h3><div style="font-size:12px;color:#555;margin-bottom:4px">Boş bırakılan alan değiştirilmez.</div>'+secenek('f_durum','Durum',['','Yapıldı','Yapılmadı','Projeye eklendi','Trafosu değiştirildi','Direk yerinde yok, projeye eklenecek','Direk yerinde yok, projeden silinecek','Yeni tesis edilmiş'],'')+secenek('f_refuj','Orta refüjde mi?',['','Evet'],'')+
     secenek('f_tip','Direk tipi',['','Beton','Galvaniz'],v.tip||'')+
     sayi('f_boy','Direk boyu (m)',v.boy)+
-    sayi('f_kgen','Konsol genişliği (m)',v.kgen)+
+    sayi('f_kgen','Konsol uzunluğu (m)',v.kgen)+
     secenek('f_kaci','Konsol açısı',['','0 derece','15 derece'],v.kaci||'')+
     secenek('f_ktip','Konsol tipi',['','Bükme','Düz'],v.ktip||'')+
     sayi('f_arm','Direkteki armatür adedi (en fazla 8)',undefined)+
@@ -497,7 +497,7 @@ document.getElementById('b_toplu').addEventListener('click',()=>{
   document.getElementById('f_iptal').onclick=formKapat;
   document.getElementById('f_tamam').onclick=()=>{
     const g=id=>document.getElementById(id).value;
-    const alan={durum:g('f_durum'),tip:g('f_tip'),boy:g('f_boy'),kgen:g('f_kgen'),kaci:g('f_kaci'),ktip:g('f_ktip'),yol:g('f_yol'),guc:g('f_guc')};
+    const alan={durum:g('f_durum'),refuj:g('f_refuj'),tip:g('f_tip'),boy:g('f_boy'),kgen:g('f_kgen'),kaci:g('f_kaci'),ktip:g('f_ktip'),yol:g('f_yol'),guc:g('f_guc')};
     let an=parseInt(g('f_arm'),10); if(an>MAXARM) an=MAXARM;
     for(const rec of SEC){
       if(!map.hasLayer(rec.m)) continue; // gizli/kapali katmandakilere dokunma
@@ -904,10 +904,10 @@ function notSatirlari(t){
 // ---- baslat ----
 
 
-const DURUM_RENK={'Yapıldı':'#facc15','Yapılmadı':'#ef4444','Sahada eklendi':'#16a34a'};
+const DURUM_RENK={'Yapıldı':'#facc15','Yapılmadı':'#ef4444','Projeye eklendi':'#16a34a','Trafosu değiştirildi':'#7c3aed','Direk yerinde yok, projeye eklenecek':'#6b7280','Direk yerinde yok, projeden silinecek':'#111827','Yeni tesis edilmiş':'#2563eb'};
 function isaretle(rec){
   if(ISARET[rec.key]){ G_ISARET.removeLayer(ISARET[rec.key]); delete ISARET[rec.key]; }
-  const dr=(INFO[rec.key]&&INFO[rec.key].durum)||(rec.orig?'Yapıldı':'Sahada eklendi');
+  const dr=(INFO[rec.key]&&INFO[rec.key].durum)||(rec.orig?'Yapıldı':'Projeye eklendi');
   const col=DURUM_RENK[dr]||'#facc15';
   const ico=ic('<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="'+col+'" stroke-width="5"/></svg>',30,30);
   ISARET[rec.key]=L.marker(wm2ll(rec.wm),{icon:ico,interactive:false,keyboard:false}).addTo(G_ISARET);
@@ -916,27 +916,32 @@ const GUCLER=[...new Set(Object.values(PROJ).map(p=>p.guc).filter(Boolean).conca
 function direkFormu(rec){
   const PD=PROJ[rec.key]||{}; const v0=INFO[rec.key];
   const v=v0||{};
-  const durum=v.durum||(rec.orig?'Yapıldı':'Sahada eklendi');
+  const durum=v.durum||(rec.orig?'Yapıldı':'Projeye eklendi');
   const boy=(v.boy!==undefined&&v.boy!=='')?v.boy:(PD.boy||'');
   const guc=(v.guc!==undefined&&v.guc!=='')?v.guc:(PD.guc||'');
   const gsec=GUCLER.slice(); if(guc&&!gsec.includes(String(guc))) gsec.push(String(guc));
   const projSatir=rec.orig?('<div style="background:#eef;padding:4px 6px;margin:2px 0;font-size:12px"><b>Projede:</b> direk '+(PD.ad||'-')+' · tip/boy '+(PD.tip||'-')+' · armatür '+(PD.arm||0)+' adet · '+(PD.guc||'-')+' W</div>'):'';
   formEl.innerHTML='<h3>'+(rec.arm?'Armatür bilgisi (direksiz)':'Direk '+(PD.ad||'')+(rec.orig?'':(rec.mev?' (yeni tesis edilmiş)':' (sahada eklendi)')))+'</h3>'+projSatir+
-    secenek('f_durum','Durum',['Yapıldı','Yapılmadı','Sahada eklendi'],durum)+
+    secenek('f_durum','Durum',['Yapıldı','Yapılmadı','Projeye eklendi','Trafosu değiştirildi','Direk yerinde yok, projeye eklenecek','Direk yerinde yok, projeden silinecek','Yeni tesis edilmiş'],durum)+
     secenek('f_tip','Direk tipi',['','Beton','Galvaniz'],v.tip||'')+
-    sayi('f_boy','Sahada direk boyu (m)'+(PD.boy?' — projede '+PD.boy:''),boy)+
-    sayi('f_kgen','Konsol genişliği (m)',v.kgen)+
+    sayi('f_boy','Direk boyu (m)'+(PD.boy?' — projede '+PD.boy:''),boy)+
+    sayi('f_kgen','Konsol uzunluğu (m)',v.kgen)+
     secenek('f_kaci','Konsol açısı',['','0 derece','15 derece'],v.kaci||'')+
     secenek('f_ktip','Konsol tipi',['','Bükme','Düz'],v.ktip||'')+
     sayi('f_arm','Sahada armatür adedi (en fazla 8)'+(rec.orig?' — projede '+(PD.arm||0)+' adet':''),poleN(rec))+
     secenek('f_guc','Sahada armatür gücü (W)'+(PD.guc?' — projede '+PD.guc:''),[''].concat(gsec),String(guc))+
     sayi('f_yol','Yol genişliği (m)',v.yol)+
+    secenek('f_refuj','Orta refüjde mi? (çift yönlü yol)',['','Evet'],v.refuj||'')+
+    '<label id="f_not_l">Not (isteğe bağlı)</label><textarea id="f_not" rows="3" placeholder="Not eklemek istiyorsanız yazın">'+String(v.not||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</textarea>'+
     '<div class="bt"><button id="f_iptal">İptal</button><button id="f_tamam">Tamam</button></div>';
   formEl.style.display='block';
+  { const ds=document.getElementById('f_durum'), nt=document.getElementById('f_not'), nl=document.getElementById('f_not_l');
+    const ng=()=>{ if(ds.value==='Trafosu değiştirildi'){ nl.textContent='Not — hangi trafoya geçti, açıklama yazın'; nl.style.color='#b91c1c'; nt.placeholder='Yeni trafo adı / açıklama…'; } else { nl.textContent='Not (isteğe bağlı)'; nl.style.color=''; nt.placeholder='Not eklemek istiyorsanız yazın'; } };
+    ds.onchange=ng; ng(); nt.addEventListener('keydown',e=>e.stopPropagation()); }
   document.getElementById('f_iptal').onclick=formKapat;
   document.getElementById('f_tamam').onclick=()=>{
     const g=id=>document.getElementById(id).value;
-    INFO[rec.key]={durum:g('f_durum'),tip:g('f_tip'),boy:g('f_boy'),kgen:g('f_kgen'),kaci:g('f_kaci'),ktip:g('f_ktip'),yol:g('f_yol'),guc:g('f_guc')};
+    INFO[rec.key]={durum:g('f_durum'),not:g('f_not'),refuj:g('f_refuj'),tip:g('f_tip'),boy:g('f_boy'),kgen:g('f_kgen'),kaci:g('f_kaci'),ktip:g('f_ktip'),yol:g('f_yol'),guc:g('f_guc')};
     let an=parseInt(g('f_arm'),10); if(an>MAXARM) an=MAXARM;
     if(!isNaN(an)&&an>=0){ ARMADET[rec.key]=an; if(an===0) armMarkerKaldir(rec); refreshDirek(rec); }
     SON={tip:g('f_tip'),boy:'',kgen:g('f_kgen'),kaci:g('f_kaci'),ktip:g('f_ktip'),yol:g('f_yol'),guc:''};
@@ -1067,7 +1072,7 @@ function direkNoHarita(){
   return M;
 }
 function tabloUret(kt){
-  const bas=['Trafo','Tür','No','Durum','Armatür','Armatür adedi','Enlem','Boylam','Direk tipi','Direk boyu (m)','Konsol genişliği (m)','Konsol açısı','Konsol tipi','Armatür gücü (W)','Yol genişliği (m)','Direkler arası mesafe (m)'];
+  const bas=['Trafo','Tür','No','Durum','Armatür','Sahada armatür','Enlem','Boylam','Direk tipi','Direk boyu (m)','Konsol uzunluğu (m)','Konsol açısı','Konsol tipi','Sahada W','Yol genişliği (m)','Direkler arası mesafe (m)','Orta refüj','Not'];
   const rows=[bas];
   const ll=wm=>{ const q=wm2ll(wm); return [q[0].toFixed(7),q[1].toFixed(7)]; };
   const nodes=TR.map(t=>agdugumleri(t.wm));
@@ -1086,12 +1091,12 @@ function tabloUret(kt){
     let no=1;
     for(const d of mev.concat(yen)){
       const v=INFO[d.key]||{}, n=poleN(d);
-      rows.push([ad,'Direk',(PROJ[d.key]&&PROJ[d.key].ad)||no++,(v.durum||(d.mev?'Yeni tesis':(d.orig?'Yapıldı':'Sahada eklendi'))),n>0?'Var':'Yok',n].concat(ll(d.wm),[v.tip||'',v.boy||'',v.kgen||'',v.kaci||'',v.ktip||'',v.guc||'',v.yol||'','']));
+      rows.push([ad,'Direk',(PROJ[d.key]&&PROJ[d.key].ad)||no++,(v.durum||(d.mev?'Yeni tesis':(d.orig?'Yapıldı':'Projeye eklendi'))),n>0?'Var':'Yok',n].concat(ll(d.wm),[v.tip||'',(v.boy||(PROJ[d.key]&&PROJ[d.key].boy)||''),v.kgen||'',v.kaci||'',v.ktip||'',(v.guc||(PROJ[d.key]&&PROJ[d.key].guc)||''),v.yol||'','',v.refuj||'',v.not||'']));
     }
     for(const a of ARMR){
       if(poleOf(a.wm)||owner(a.wm)!==gi) continue;
       const v=INFO[a.key]||{}, n=poleN(a.rec);
-      rows.push([ad,'Armatür (direksiz)',no++,'Mevcut',n>0?'Var':'Yok',n].concat(ll(a.wm),[v.tip||'',v.boy||'',v.kgen||'',v.kaci||'',v.ktip||'',v.guc||'',v.yol||'','']));
+      rows.push([ad,'Armatür (direksiz)',no++,'Mevcut',n>0?'Var':'Yok',n].concat(ll(a.wm),[v.tip||'',v.boy||'',v.kgen||'',v.kaci||'',v.ktip||'',v.guc||'',v.yol||'','',v.refuj||'',v.not||'']));
     }
     for(const key in INFO){
       if(key[0]!=='H') continue;
